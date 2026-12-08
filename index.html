@@ -76,6 +76,12 @@
     box-shadow: 0 6px 0 #0004, inset 0 2px 0 #ffffff10;
   }
   .cup { width: 190px; height: 170px; display: block; margin: 0 auto -6px; overflow: visible; }
+  .cup .tea { opacity: 0; transition: opacity .3s; }
+  .stage.drink-tisana .cup .tea { opacity: 1; }
+  .stage.can-switch .cup { cursor: pointer; }
+  .stage.can-switch .cup:active { transform: scale(.95); }
+  .switch-hint { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted);
+    background: #0004; border: 2px dashed var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   .cup .liquid { transition: transform .9s cubic-bezier(.3,1.4,.5,1); }
   .cup .wave { animation: wave 2.2s linear infinite; }
   @keyframes wave { to { transform: translateX(-60px); } }
@@ -190,6 +196,7 @@
   .stats-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .stats-head h3 { margin: 0; }
   .x { background: #0004; width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
+  .tabs.drinks { grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
   .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #0004; padding: 5px; border-radius: 16px; }
   .tabs button { padding: 10px 0; border-radius: 12px; color: var(--muted); font-weight: 600; background: none; }
   .tabs button.on { background: var(--crema); color: #4a2508; box-shadow: 0 3px 0 var(--crema-dark); }
@@ -251,7 +258,7 @@
   </header>
 
   <div class="notif hidden" id="notifCard">
-    <p id="notifTxt">Attiva le notifiche per sapere quando qualcuno chiede un caffè o quando è pronto.</p>
+    <p id="notifTxt">Attiva le notifiche per sapere quando qualcuno chiede un caffè o una tisana, o quando è pronto.</p>
     <button id="notifBtn">Attiva</button>
   </div>
 
@@ -271,13 +278,18 @@
       <g clip-path="url(#cupClip)">
         <g class="liquid" id="liquid" style="transform: translateY(100px)">
           <g class="wave">
-            <path d="M0 62 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V200 H0 Z" fill="var(--coffee)"/>
-            <path d="M0 62 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" stroke="var(--coffee-top)" stroke-width="5" fill="none"/>
+            <path d="M0 62 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V200 H0 Z" id="liqFill" fill="var(--coffee)"/>
+            <path d="M0 62 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" id="liqTop" stroke="var(--coffee-top)" stroke-width="5" fill="none"/>
           </g>
         </g>
       </g>
       <path d="M38 62 H162" stroke="#cdb7a0" stroke-width="6" stroke-linecap="round"/>
       <path d="M52 80 V106" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+      <g class="tea">
+        <path d="M66 64 C 60 30, 30 30, 24 70" stroke="#fff4e8" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <rect x="10" y="68" width="28" height="32" rx="5" fill="#7ee08a" stroke="#3e9a4b" stroke-width="3"/>
+        <path d="M24 92 q-8 -8 0 -16 q8 8 0 16 Z" fill="#3e9a4b"/>
+      </g>
       <g id="face" fill="#4a2508">
         <circle cx="84" cy="118" r="5"/><circle cx="116" cy="118" r="5"/>
         <path id="mouth" d="M90 132 q10 8 20 0" stroke="#4a2508" stroke-width="4" fill="none" stroke-linecap="round"/>
@@ -292,7 +304,7 @@
   </div>
 
   <section class="board">
-    <h3><span>🏆 Oggi · ☕ preparati · 👍 sì</span><button class="board-more" id="boardStats">Statistiche ›</button></h3>
+    <h3><span>🏆 Oggi · 🫖 preparati · 👍 sì</span><button class="board-more" id="boardStats">Statistiche ›</button></h3>
     <ol id="board"></ol>
   </section>
 
@@ -312,13 +324,16 @@
 
 <dialog id="statsDlg">
   <div class="stats-head"><h3>📊 Statistiche</h3><button class="x" onclick="this.closest('dialog').close()" aria-label="Chiudi">✕</button></div>
+  <div class="tabs drinks" id="drinkTabs">
+    <button data-d="caffe" class="on">☕ Caffè</button><button data-d="tisana">🍵 Tisana</button>
+  </div>
   <div class="tabs" id="tabs">
     <button data-p="day" class="on">Giorni</button><button data-p="week">Settimane</button><button data-p="month">Mesi</button>
   </div>
   <div class="tiles" id="tiles"></div>
   <div class="chart-box"><h4 id="chartTitle"></h4><div id="chart"></div></div>
-  <div class="sec"><h4 id="topTitle">☕ Chi beve più caffè</h4><div id="top"></div></div>
-  <div class="sec"><h4>⏰ A che ora si prende il caffè</h4><div id="hours"></div></div>
+  <div class="sec"><h4 id="topTitle">Chi beve di più</h4><div id="top"></div></div>
+  <div class="sec"><h4 id="hoursTitle">⏰ A che ora</h4><div id="hours"></div></div>
   <p class="stats-note" id="statsNote"></p>
 </dialog>
 
@@ -350,6 +365,13 @@
   const ONLINE_TTL = 15 * 60 * 1000;   // "online" = app aperta negli ultimi 15 minuti
 
   const $ = id => document.getElementById(id);
+  const DRINKS = {
+    caffe:  { emoji: '☕', q: 'Caffè?', one: 'un caffè', the: 'il caffè', ready: 'Il caffè è pronto!', title: 'Caffè', plural: 'caffè',
+              it: 'lo', liquid: '#6b3a1e', top: '#a4652f', ink: '#fff4e8', other: 'tisana' },
+    tisana: { emoji: '🍵', q: 'Tisana?', one: 'una tisana', the: 'la tisana', ready: 'La tisana è pronta!', title: 'Tisana', plural: 'tisane',
+              it: 'la', liquid: '#c98a2e', top: '#ecc06a', ink: '#4a2508', other: 'caffè' },
+  };
+  const drinkOf = x => (x && DRINKS[x.drink]) ? x.drink : 'caffe';
   const store = {
     get id() {
       let v = localStorage.getItem('caffe.id');
@@ -358,6 +380,8 @@
     },
     get name() { return localStorage.getItem('caffe.name') || ''; },
     set name(v) { localStorage.setItem('caffe.name', v); },
+    get drink() { return DRINKS[localStorage.getItem('caffe.drink')] ? localStorage.getItem('caffe.drink') : 'caffe'; },
+    set drink(v) { localStorage.setItem('caffe.drink', v); },
   };
   const ME = store.id;
 
@@ -429,14 +453,14 @@
       case 'ask':
         // una sola richiesta alla volta: se ce n'è già una aperta, questa si ignora
         if ([...asks.values()].some(x => !x.cancelled && !x.done && ts - x.ts < ASK_TTL)) break;
-        asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, cancelled: false, replies: new Map() });
-        if (live && !mine) { notify(`☕ ${p.name}: Caffè?`, 'Tocca per rispondere sì o no', 'ask'); bump('wiggle'); }
+        asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, drink: drinkOf(p), cancelled: false, replies: new Map() });
+        if (live && !mine) { const D = DRINKS[drinkOf(p)]; notify(`${D.emoji} ${p.name}: ${D.q}`, 'Tocca per rispondere sì o no', 'ask'); bump('wiggle'); }
         break;
       case 'cancel': {
         const a = asks.get(p.askId);
         if (!a || a.fromId !== p.fromId) break;
         a.cancelled = true;
-        if (live && !mine) notify(`🚫 ${p.name} ha annullato il caffè`, 'Niente caffè per ora', 'ask');
+        if (live && !mine) notify(`🚫 ${p.name} ha annullato ${DRINKS[a.drink].the}`, `Niente ${DRINKS[a.drink].plural} per ora`, 'ask');
         break;
       }
       case 'reply': {
@@ -459,9 +483,9 @@
         const a = asks.get(p.askId);
         if (!a || a.fromId !== p.fromId || a.cancelled || a.done) break;
         a.done = true;
-        lastReady = { name: p.name, fromId: p.fromId, ts };
+        lastReady = { name: p.name, fromId: p.fromId, ts, drink: a.drink };
         stat(p.fromId).ready++;
-        if (live && !mine) { notify('☕ Il caffè è pronto!', `Te lo dice ${p.name}`, 'ready'); confetti(); bump('pop'); }
+        if (live && !mine) { const D = DRINKS[a.drink]; notify(`${D.emoji} ${D.ready}`, `Te lo dice ${p.name}`, 'ready'); confetti(a.drink); bump('pop'); }
         break;
       }
     }
@@ -494,7 +518,10 @@
     appId: '1:226114493962:web:90b94bd2f80f31ec60c9f3',
   };
   const FIREBASE_VERSION = '12.0.0';
-  let fb = null, remoteCache = null;
+  let fb = null, remoteCache = {};
+  let statsDrink = 'caffe';
+  // il caffè resta su groups/{gruppo}, la tisana su groups/{gruppo}-tisana
+  const statsPath = drink => GROUP + (drink === 'tisana' ? '-tisana' : '');
   async function initFirebase() {
     if (!FIREBASE_CONFIG) return;
     try {
@@ -513,17 +540,18 @@
     const drinkers = [{ id: ME, name: store.name }, ...tally(a).yes];
     const people = {}, names = {};
     for (const d of drinkers) { people[d.id] = fs.increment(1); names[d.id] = d.name; }
-    await fs.setDoc(fs.doc(db, 'groups', GROUP, 'days', dayKey(now)), {
+    await fs.setDoc(fs.doc(db, 'groups', statsPath(a.drink), 'days', dayKey(now)), {
       cups: fs.increment(drinkers.length), ready: fs.increment(1),
       people, names, hours: { [now.getHours()]: fs.increment(drinkers.length) },
     }, { merge: true });
-    remoteCache = null;
+    remoteCache = {};
   }
   async function remoteSource() {
-    if (remoteCache && Date.now() - remoteCache.at < 30000) return remoteCache.src;
+    const c = remoteCache[statsDrink];
+    if (c && Date.now() - c.at < 30000) return c.src;
     const { fs, db } = fb;
     const from = new Date(); from.setMonth(from.getMonth() - 13);
-    const snap = await fs.getDocs(fs.query(fs.collection(db, 'groups', GROUP, 'days'), fs.where(fs.documentId(), '>=', dayKey(from))));
+    const snap = await fs.getDocs(fs.query(fs.collection(db, 'groups', statsPath(statsDrink), 'days'), fs.where(fs.documentId(), '>=', dayKey(from))));
     const src = { days: {}, people: {}, names: {}, hours: {}, shared: true };
     snap.forEach(d => {
       const x = d.data();
@@ -532,7 +560,7 @@
       src.hours[d.id] = x.hours || {};
       Object.assign(src.names, x.names || {});
     });
-    remoteCache = { at: Date.now(), src };
+    remoteCache[statsDrink] = { at: Date.now(), src };
     return src;
   }
 
@@ -544,13 +572,14 @@
   let saveTimer;
   const saveLog = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => {
     const cut = Date.now() - KEEP;
-    for (const [k, v] of Object.entries(log)) if (v[0] < cut) delete log[k];
+    for (const [k, v] of Object.entries(log)) if (Array.isArray(v) && v[0] < cut) delete log[k];
     try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch {}
   }, 500); };
 
   function logEvent(id, p, ts) {
     if (!p || !['ask', 'cancel', 'reply', 'ready'].includes(p.type) || log[id]) return;
     log[id] = [ts, p.type, p.askId || '', p.fromId, p.name || '', p.answer || ''];
+    if (p.type === 'ask' && p.drink === 'tisana') log[`d:${p.askId}`] = 'tisana';
     saveLog();
   }
   function mergeDigest(days) {
@@ -567,19 +596,20 @@
   const parseDay = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 
   // Storico locale: un "giro" è una richiesta chiusa con Pronto; le tazze sono chi ha chiesto + chi ha detto sì.
-  function localSource(withDigest = true) {
+  function localSource(withDigest = true, drink = 'caffe') {
     const asksH = new Map();
     const src = { days: {}, people: {}, names: {}, hours: {}, shared: false };
-    for (const [t, type, askId, fromId, name, answer] of Object.values(log).sort((a, b) => a[0] - b[0])) {
+    for (const [t, type, askId, fromId, name, answer] of Object.values(log).filter(Array.isArray).sort((a, b) => a[0] - b[0])) {
       if (type === 'ask') {
         if (![...asksH.values()].some(x => !x.cancelled && !x.done && t - x.t < ASK_TTL))
-          asksH.set(askId, { t, fromId, name, cancelled: false, done: false, replies: new Map() });
+          asksH.set(askId, { t, fromId, name, drink: log[`d:${askId}`] || 'caffe', cancelled: false, done: false, replies: new Map() });
       } else if (type === 'cancel') { const a = asksH.get(askId); if (a && a.fromId === fromId) a.cancelled = true; }
       else if (type === 'reply') { const a = asksH.get(askId); if (a) a.replies.set(fromId, { name, answer }); }
       else if (type === 'ready') {
         const a = asksH.get(askId);
         if (!a || a.fromId !== fromId || a.cancelled || a.done) continue;
         a.done = true;
+        if (a.drink !== drink) continue;
         const drinkers = [[a.fromId, a.name], ...[...a.replies].filter(([id, r]) => r.answer === 'yes' && id !== a.fromId).map(([id, r]) => [id, r.name])];
         const k = dayKey(new Date(t)), h = new Date(t).getHours();
         const d = (src.days[k] ||= [0, 0]); d[0] += drinkers.length; d[1]++;
@@ -588,7 +618,7 @@
         const hh = (src.hours[k] ||= {}); hh[h] = (hh[h] || 0) + drinkers.length;
       }
     }
-    if (withDigest) for (const [k, v] of Object.entries(digest)) {
+    if (withDigest && drink === 'caffe') for (const [k, v] of Object.entries(digest)) {
       const cur = src.days[k] || [0, 0];
       src.days[k] = [Math.max(cur[0], v[0]), Math.max(cur[1], v[1])];
     }
@@ -654,10 +684,12 @@
   }
 
   let statsSrc = null;
-  async function openStats() {
-    statsSrc = localSource();
+  async function openStats(keepOpen) {
+    if (keepOpen !== true) statsDrink = store.drink;
+    $('drinkTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.d === statsDrink));
+    statsSrc = localSource(true, statsDrink);
     renderStats();
-    $('statsDlg').showModal();
+    if (!$('statsDlg').open) $('statsDlg').showModal();
     if (!FIREBASE_CONFIG) return;
     $('statsNote').textContent = 'Carico lo storico condiviso…';
     try {
@@ -670,7 +702,10 @@
     }
   }
   function renderStats() {
-    const src = statsSrc || localSource();
+    const src = statsSrc || localSource(true, statsDrink);
+    const SDk = DRINKS[statsDrink];
+    $('topTitle').textContent = `${SDk.emoji} Chi beve più ${SDk.plural}`;
+    $('hoursTitle').textContent = `⏰ A che ora si prende ${SDk.the}`;
     const { days } = src;
     $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === period));
     const bs = buckets(period);
@@ -686,8 +721,8 @@
     $('tiles').innerHTML =
       tile(cur, names[0], prev || cur ? `<div class="d ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲' : diff < 0 ? '▼' : '='} ${Math.abs(diff)} rispetto ${names[1]}</div>` : '') +
       tile(total, 'Tazze nel periodo') +
-      tile(activeDays ? (total / activeDays).toFixed(1).replace('.', ',') : '0', 'Media nei giorni di caffè') +
-      tile(rounds, 'Giri di caffè');
+      tile(activeDays ? (total / activeDays).toFixed(1).replace('.', ',') : '0', `Media nei giorni di ${SDk.plural}`) +
+      tile(rounds, `Giri di ${SDk.plural}`);
     $('chartTitle').textContent = names[2];
     $('chart').innerHTML = chartSvg(data);
 
@@ -712,7 +747,7 @@
     const known = Object.keys(days).sort();
     const how = 'Un giro = una richiesta chiusa con "Pronto!"; le tazze sono chi ha chiesto + chi ha detto sì.';
     $('statsNote').textContent = !known.length
-      ? 'Le statistiche partono dal primo caffè con "Pronto!". ' + how
+      ? `Le statistiche partono dal primo giro di ${SDk.plural} con "Pronto!". ` + how
       : src.shared
         ? `☁️ Storico condiviso dal ${parseDay(known[0]).toLocaleDateString('it-IT')}, uguale per tutti. ${how}`
         : `📱 Storico di questo telefono dal ${parseDay(known[0]).toLocaleDateString('it-IT')}. ${how}`;
@@ -763,7 +798,7 @@
   // ---------- coriandoli ----------
   const cv = $('confetti'), cx = cv.getContext('2d');
   let parts = [], raf = 0;
-  function confetti() {
+  function confetti(drink = 'caffe') {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
     const colors = ['#f2b56b', '#7ee08a', '#fff4e8', '#ff8f7a', '#ffd27a', '#a4652f'];
@@ -772,7 +807,7 @@
       vx: (Math.random() - .5) * 22 * devicePixelRatio, vy: (-Math.random() * 18 - 6) * devicePixelRatio,
       r: (Math.random() * 6 + 4) * devicePixelRatio, c: colors[i % colors.length],
       a: Math.random() * 6, va: (Math.random() - .5) * .4, life: 0,
-      bean: Math.random() < .25,
+      bean: Math.random() < .25, leaf: drink === 'tisana',
     });
     if (!raf) raf = requestAnimationFrame(tick);
   }
@@ -781,9 +816,9 @@
     parts = parts.filter(p => p.life < 160 && p.y < cv.height + 40);
     for (const p of parts) {
       p.life++; p.vy += .55 * devicePixelRatio; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.a += p.va;
-      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.bean ? '#6b3a1e' : p.c;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.bean ? (p.leaf ? '#5fbf6a' : '#6b3a1e') : p.c;
       if (p.bean) { cx.beginPath(); cx.ellipse(0, 0, p.r, p.r * .7, 0, 0, Math.PI * 2); cx.fill();
-        cx.strokeStyle = '#2b1608'; cx.lineWidth = p.r * .2; cx.beginPath(); cx.moveTo(-p.r * .8, 0); cx.quadraticCurveTo(0, p.r * .4, p.r * .8, 0); cx.stroke(); }
+        cx.strokeStyle = p.leaf ? '#2f7a3a' : '#2b1608'; cx.lineWidth = p.r * .2; cx.beginPath(); cx.moveTo(-p.r * .8, 0); cx.quadraticCurveTo(0, p.r * .4, p.r * .8, 0); cx.stroke(); }
       else cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
       cx.restore();
     }
@@ -797,11 +832,14 @@
   const list = arr => arr.map(x => esc(x.name)).join(', ');
   const initial = n => esc((n || '?').trim().charAt(0).toUpperCase());
 
-  function setCup(level, mood) {
-    // level 0..1 → livello del caffè; mood: happy | sad | wow
+  function setCup(level, mood, drink = 'caffe') {
+    // level 0..1 → livello della bevanda; mood: happy | sad | wow
+    const D = DRINKS[drink];
     const y = 100 - level * 92;
     $('liquid').style.transform = `translateY(${y}px)`;
-    const ink = level > .45 ? '#fff4e8' : '#4a2508';
+    $('liqFill').setAttribute('fill', D.liquid); $('liqTop').setAttribute('stroke', D.top);
+    for (const k of Object.keys(DRINKS)) $('stage').classList.toggle('drink-' + k, k === drink);
+    const ink = level > .45 ? D.ink : '#4a2508';
     $('face').setAttribute('fill', ink); $('mouth').setAttribute('stroke', ink);
     $('mouth').setAttribute('d', mood === 'sad' ? 'M90 136 q10 -8 20 0' : mood === 'wow' ? 'M94 130 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0' : 'M90 132 q10 8 20 0');
   }
@@ -823,29 +861,36 @@
 
     // Caffè? solo se non c'è una richiesta aperta; Pronto solo per chi ha chiesto
     $('askBtn').classList.toggle('hidden', !!a);
+    const SD = DRINKS[store.drink];
+    $('askBtn').innerHTML = `<span class="emoji">${SD.emoji}</span> ${SD.q}`;
+    stage.classList.toggle('can-switch', !a && !showReady);
+    const AD = DRINKS[drinkOf(a)];
     $('readyBtn').classList.toggle('hidden', !(a && a.fromId === ME));
     stage.classList.remove('said-yes', 'said-no');
     $('readyBtn').classList.toggle('pulse', !!(a && a.fromId === ME && tally(a).yes.length && tally(a).yes.length === tally(a).total));
 
     if (showReady) {
-      setCup(1, 'wow');
+      const RD = DRINKS[drinkOf(lastReady)];
+      setCup(1, 'wow', drinkOf(lastReady));
       body.innerHTML = `
         <p class="kicker">${hhmm(lastReady.ts)}</p>
-        <div class="headline">☕ Il caffè è pronto!</div>
+        <div class="headline">${RD.emoji} ${RD.ready}</div>
         <p class="names">Da ${lastReady.fromId === ME ? '<b>te</b>' : `<b>${esc(lastReady.name)}</b>`} · corri!</p>`;
     } else if (!a) {
-      setCup(0, 'happy');
+      setCup(0, 'happy', store.drink);
       const n = onlineCount();
       body.innerHTML = `
         <div class="headline">Tazza vuota</div>
-        <p class="names">${n > 1 ? `${n} persone online. Offri tu?` : 'Solo tu online. Invita qualcuno con il link in fondo.'}</p>`;
+        <p class="names">${n > 1 ? `${n} persone online. Offri tu?` : 'Solo tu online. Invita qualcuno con il link in fondo.'}</p>
+        <button class="switch-hint" id="switchHint">🔄 Tocca la tazza per ${SD.other === 'tisana' ? 'la tisana' : 'il caffè'}</button>`;
+      $('switchHint').onclick = switchDrink;
     } else if (a.fromId === ME) {
       const r = tally(a);
       const allYes = r.total > 0 && r.yes.length === r.total;
-      setCup(r.total ? r.yes.length / r.total : 0, allYes ? 'wow' : r.no.length && !r.yes.length ? 'sad' : 'happy');
-      if (allYes && lastConfirmedAsk !== a.askId) { lastConfirmedAsk = a.askId; confetti(); }
+      setCup(r.total ? r.yes.length / r.total : 0, allYes ? 'wow' : r.no.length && !r.yes.length ? 'sad' : 'happy', a.drink);
+      if (allYes && lastConfirmedAsk !== a.askId) { lastConfirmedAsk = a.askId; confetti(a.drink); }
       body.innerHTML = `
-        <p class="kicker">Hai chiesto un caffè alle ${hhmm(a.ts)}</p>
+        <p class="kicker">Hai chiesto ${AD.one} ${AD.emoji} alle ${hhmm(a.ts)}</p>
         <div class="score ${allYes ? 'ok' : ''}">${allYes ? 'Confermato ✅' : r.total ? `${r.yes.length} <small>su</small> ${r.total}` : 'In attesa…'}</div>
         <p class="names">${r.yes.length ? `👍 <b>${list(r.yes)}</b>` : r.total ? 'Ancora nessun sì' : 'Nessun collega nel gruppo: condividi il link.'}</p>
         <div class="people">${chipsHtml(r)}</div>
@@ -857,36 +902,36 @@
       const others = `<p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
         <div class="people">${chipsHtml(r)}</div>`;
       if (!mineRep) {
-        setCup(r.total ? r.yes.length / r.total : 0, 'happy');
+        setCup(r.total ? r.yes.length / r.total : 0, 'happy', a.drink);
         stage.classList.add('wiggle');
         body.innerHTML = `
           <p class="kicker">${hhmm(a.ts)}</p>
-          <div class="headline">${esc(a.name)} chiede: Caffè?</div>
+          <div class="headline">${esc(a.name)} chiede: ${AD.q} ${AD.emoji}</div>
           ${others}
           <div class="answer">
             <button class="btn btn-sm btn-yes" data-ans="yes">👍 Sì!</button>
             <button class="btn btn-sm btn-no" data-ans="no">👎 No</button>
           </div>`;
       } else if (mineRep.answer === 'yes') {
-        setCup(r.total ? r.yes.length / r.total : 0, 'wow');
+        setCup(r.total ? r.yes.length / r.total : 0, 'wow', a.drink);
         stage.classList.add('said-yes');
         body.innerHTML = `
-          <p class="kicker">Caffè di ${esc(a.name)} · ${hhmm(a.ts)}</p>
+          <p class="kicker">${AD.emoji} ${AD.title} di ${esc(a.name)} · ${hhmm(a.ts)}</p>
           <div class="verdict yes">Ci sei! ✅</div>
           <p class="names">Hai detto <b>sì</b>: ti avvisiamo appena è pronto.</p>
           ${others}
           <div class="change"><p>Hai cambiato idea?</p>
-            <button class="btn btn-sm btn-no" data-ans="no">👎 Non lo prendo più</button></div>`;
+            <button class="btn btn-sm btn-no" data-ans="no">👎 Non ${AD.it} prendo più</button></div>`;
       } else {
-        setCup(r.total ? r.yes.length / r.total : 0, 'sad');
+        setCup(r.total ? r.yes.length / r.total : 0, 'sad', a.drink);
         stage.classList.add('said-no');
         body.innerHTML = `
-          <p class="kicker">Caffè di ${esc(a.name)} · ${hhmm(a.ts)}</p>
+          <p class="kicker">${AD.emoji} ${AD.title} di ${esc(a.name)} · ${hhmm(a.ts)}</p>
           <div class="verdict no">Hai detto no 👎</div>
           <p class="names">Questa volta passi.</p>
           ${others}
           <div class="change"><p>Hai cambiato idea?</p>
-            <button class="btn btn-sm btn-yes" data-ans="yes">👍 Sì, lo prendo!</button></div>`;
+            <button class="btn btn-sm btn-yes" data-ans="yes">👍 Sì, ${AD.it} prendo!</button></div>`;
       }
       body.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => reply(a, b.dataset.ans, b));
     }
@@ -901,8 +946,8 @@
     const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
     $('board').innerHTML = rows.length
       ? rows.map((r, i) => `<li><span>${medals[i]}</span><span>${esc(r.name)}${r.id === ME ? ' (tu)' : ''}</span>
-          <span class="pts">${r.ready} ☕ · ${r.yes} 👍</span></li>`).join('')
-      : '<li class="empty">Ancora nessun caffè oggi. Chi apre le danze?</li>';
+          <span class="pts">${r.ready} 🫖 · ${r.yes} 👍</span></li>`).join('')
+      : '<li class="empty">Ancora niente oggi. Chi apre le danze?</li>';
   }
 
   async function guard(fn) {
@@ -922,7 +967,7 @@
     if (!a || a.fromId !== ME) return;
     guard(async () => {
       await publish({ type: 'cancel', askId: a.askId });
-      publishPush(`🚫 ${store.name} ha annullato il caffè`, 'Niente caffè per ora');
+      publishPush(`🚫 ${store.name} ha annullato ${DRINKS[a.drink].the}`, `Niente ${DRINKS[a.drink].plural} per ora`);
       toast('Richiesta annullata');
     });
   }
@@ -931,24 +976,36 @@
     const open = activeAsk();
     if (open) { toast(`C'è già una richiesta di ${open.fromId === ME ? 'te' : open.name}`); return; }
     const askId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await publish({ type: 'ask', askId });
-    publishPush(`☕ ${store.name}: Caffè?`, 'Apri l\'app per rispondere sì o no');
-    toast('Richiesta inviata a tutti ☕');
+    const D = DRINKS[store.drink];
+    await publish({ type: 'ask', askId, drink: store.drink });
+    publishPush(`${D.emoji} ${store.name}: ${D.q}`, 'Apri l\'app per rispondere sì o no');
+    toast(`Richiesta inviata a tutti ${D.emoji}`);
     bump('pop');
   });
 
   $('readyBtn').onclick = e => {
     const el = e.currentTarget;
     const a = activeAsk();
-    if (!a || a.fromId !== ME) { toast('Solo chi ha chiesto il caffè può dire Pronto'); return; }
+    if (!a || a.fromId !== ME) { toast('Solo chi ha chiesto può dire Pronto'); return; }
+    const D = DRINKS[a.drink];
     guard(async () => {
       await publish({ type: 'ready', askId: a.askId });
       recordRound(a).catch(e => console.warn('Storico non salvato', e));
-      publishPush('☕ Il caffè è pronto!', `Te lo dice ${store.name}`);
-      toast('Avvisati tutti: il caffè è pronto ✅');
-      confetti(); bump('pop');
+      publishPush(`${D.emoji} ${D.ready}`, `Te lo dice ${store.name}`);
+      toast(`Avvisati tutti: ${D.ready.toLowerCase()} ✅`);
+      confetti(a.drink); bump('pop');
     });
   };
+
+  function switchDrink() {
+    if (activeAsk()) return;
+    store.drink = store.drink === 'caffe' ? 'tisana' : 'caffe';
+    lastReady = null; // torna alla tazza vuota
+    render(); bump('pop');
+    toast(`Ora chiedi: ${DRINKS[store.drink].emoji} ${DRINKS[store.drink].title}`);
+  }
+  document.querySelector('.cup').addEventListener('click', () => { if ($('stage').classList.contains('can-switch')) switchDrink(); });
+  $('drinkTabs').onclick = e => { const b = e.target.closest('[data-d]'); if (b && b.dataset.d !== statsDrink) { statsDrink = b.dataset.d; openStats(true); } };
 
   $('notifBtn').onclick = askPermission;
   $('meChip').onclick = () => askName();

@@ -8,6 +8,8 @@ Webapp per il telefono con due tasti:
 
 La tazza si riempie man mano che arrivano i sì e c'è la classifica di oggi.
 
+**🍵 Tisana**: tocca la tazza (quando non ci sono richieste aperte) per passare dal caffè alla tisana e viceversa. Richieste, notifiche e "Pronto" usano la bevanda scelta; nelle statistiche c'è lo switch ☕ Caffè / 🍵 Tisana (su Firestore la tisana sta in `groups/{gruppo}-tisana`).
+
 **📊 Statistiche**: tazze per giorno (ultimi 14), per settimana (ultime 12) e per mese (ultimi 12), con confronto col periodo prima, media, numero di "Pronto!", chi beve più caffè e a che ora si prende.
 Una tazza = chi chiede + chi risponde sì (se la richiesta non è annullata). Un giro = una richiesta chiusa con "Pronto!".
 
