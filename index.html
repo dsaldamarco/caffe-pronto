@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1c120c">
+<meta name="theme-color" content="#24150d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Caffè?">
@@ -11,149 +11,271 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #1c120c;
-    --card: #2a1c14;
-    --line: #3d2a1e;
-    --text: #f6ece3;
-    --muted: #b9a594;
-    --crema: #e7b07a;
-    --ok: #7fd18b;
-    --no: #ef8a7a;
-    --radius: 22px;
+    --bg1: #3b2316;
+    --bg2: #1d110a;
+    --panel: #2d1b11;
+    --panel2: #3a2417;
+    --line: #50331f;
+    --text: #fff4e8;
+    --muted: #c9ad95;
+    --crema: #f2b56b;
+    --crema-dark: #b8742c;
+    --milk: #fff4e8;
+    --milk-dark: #cdb7a0;
+    --ok: #7ee08a;
+    --ok-dark: #3e9a4b;
+    --no: #ff8f7a;
+    --no-dark: #b9503d;
+    --coffee: #6b3a1e;
+    --coffee-top: #a4652f;
+    --r: 26px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    background: radial-gradient(120% 70% at 50% 0%, #3a2416 0%, var(--bg) 60%);
+    background:
+      radial-gradient(circle at 15% 10%, #ffffff0d 0 60px, transparent 61px),
+      radial-gradient(circle at 85% 30%, #ffffff09 0 90px, transparent 91px),
+      radial-gradient(circle at 20% 80%, #ffffff07 0 120px, transparent 121px),
+      linear-gradient(180deg, var(--bg1), var(--bg2));
+    background-attachment: fixed;
     color: var(--text);
-    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 600 16px/1.35 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     display: flex; justify-content: center;
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    overscroll-behavior: none;
   }
   main {
-    width: 100%; max-width: 460px; min-height: 100%;
-    padding: 20px 18px 28px;
-    display: flex; flex-direction: column; gap: 16px;
+    width: 100%; max-width: 460px; min-height: 100svh;
+    padding: 16px 16px 22px;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  header { display: flex; align-items: center; justify-content: space-between; }
-  header h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; gap: 8px; }
+  header h1 { font-size: 24px; margin: 0 auto 0 0; font-weight: 700; letter-spacing: .3px; }
   .chip {
-    font-size: 13px; color: var(--muted); background: var(--card);
-    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+    font: inherit; font-size: 14px; color: var(--text); background: var(--panel);
+    border: 2px solid var(--line); border-radius: 999px; padding: 5px 11px;
     display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
   }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #777; }
-  .dot.on { background: var(--ok); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #888; box-shadow: 0 0 0 3px #8882; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px #7ee08a33; }
+  .lvl { background: linear-gradient(180deg, #ffd27a, #f2a43a); color: #4a2508; border-color: #c9781f; }
 
-  .card {
-    background: var(--card); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 18px;
+  /* ---------- XP bar ---------- */
+  .xp { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .xp .bar { flex: 1; height: 10px; border-radius: 99px; background: #0005; overflow: hidden; border: 2px solid var(--line); }
+  .xp .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd27a, #f2a43a); transition: width .6s cubic-bezier(.3,1.6,.5,1); }
+
+  /* ---------- palco con la tazza ---------- */
+  .stage {
+    position: relative; background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 2px solid var(--line); border-radius: var(--r);
+    padding: 14px 16px 18px; text-align: center; overflow: hidden;
+    box-shadow: 0 6px 0 #0004, inset 0 2px 0 #ffffff10;
   }
-  .card h2 { margin: 0 0 4px; font-size: 22px; }
-  .card p { margin: 0; color: var(--muted); }
-  .status { min-height: 120px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
-  .big { font-size: 40px; font-weight: 800; line-height: 1.1; }
-  .big.ok { color: var(--ok); }
-  .progress { height: 10px; background: #1a100a; border-radius: 99px; overflow: hidden; }
-  .progress > i { display: block; height: 100%; width: 0; background: var(--crema); transition: width .3s; border-radius: 99px; }
-  .people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-  .person { font-size: 14px; padding: 5px 10px; border-radius: 999px; background: #1a100a; color: var(--muted); }
-  .person.yes { color: #10230f; background: var(--ok); }
-  .person.no { color: #2b0e09; background: var(--no); }
+  .cup { width: 190px; height: 170px; display: block; margin: 0 auto -6px; overflow: visible; }
+  .cup .liquid { transition: transform .9s cubic-bezier(.3,1.4,.5,1); }
+  .cup .wave { animation: wave 2.2s linear infinite; }
+  @keyframes wave { to { transform: translateX(-60px); } }
+  .cup .steam path { opacity: 0; }
+  .stage.hot .cup .steam path { animation: steam 2.4s ease-in-out infinite; }
+  .stage.hot .cup .steam path:nth-child(2) { animation-delay: .5s; }
+  .stage.hot .cup .steam path:nth-child(3) { animation-delay: 1s; }
+  @keyframes steam {
+    0% { opacity: 0; transform: translateY(10px); }
+    40% { opacity: .9; }
+    100% { opacity: 0; transform: translateY(-18px); }
+  }
+  .stage.pop .cup { animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes pop { 0% { transform: scale(.85) rotate(-4deg); } 100% { transform: none; } }
+  .stage.wiggle .cup { animation: wiggle 1.2s ease-in-out infinite; transform-origin: 50% 90%; }
+  @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
 
-  .answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .kicker { font-size: 14px; color: var(--muted); margin: 0; }
+  .score { font-size: 46px; font-weight: 700; line-height: 1; margin: 6px 0 2px; }
+  .score small { font-size: 22px; color: var(--muted); }
+  .score.ok { color: var(--ok); text-shadow: 0 3px 0 #0005; }
+  .headline { font-size: 26px; font-weight: 700; margin: 4px 0; }
+  .names { font-size: 15px; color: var(--muted); margin: 4px 0 0; }
+  .names b { color: var(--ok); font-weight: 600; }
+  .names .wait { color: var(--muted); }
+  .names .nope { color: var(--no); }
 
-  .actions { margin-top: auto; display: grid; gap: 14px; }
+  .people { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  .person {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 15px; padding: 5px 12px 5px 5px; border-radius: 999px;
+    background: #0004; color: var(--muted); border: 2px solid transparent;
+  }
+  .person .av {
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; color: #2b1608; background: var(--milk-dark);
+  }
+  .person.yes { background: #7ee08a22; color: var(--ok); border-color: #7ee08a66; }
+  .person.yes .av { background: var(--ok); }
+  .person.no { background: #ff8f7a1a; color: var(--no); border-color: #ff8f7a55; text-decoration: line-through; }
+  .person.no .av { background: var(--no); }
+
+  /* ---------- bottoni "gioco" ---------- */
   button { font: inherit; border: 0; cursor: pointer; color: inherit; }
   .btn {
-    border-radius: var(--radius); padding: 22px 16px; font-size: 26px; font-weight: 800;
+    position: relative; width: 100%;
+    border-radius: var(--r); padding: 18px 16px; font-size: 27px; font-weight: 700;
     display: flex; align-items: center; justify-content: center; gap: 12px;
-    transition: transform .08s, filter .2s;
-    min-height: 96px;
+    min-height: 84px; letter-spacing: .3px;
+    transition: transform .08s, box-shadow .08s, filter .2s;
   }
-  .btn:active { transform: scale(.97); }
-  .btn:disabled { filter: grayscale(.7) brightness(.7); cursor: default; }
-  .btn-ask { background: var(--crema); color: #2a1408; }
-  .btn-ready { background: #f6ece3; color: #2a1408; }
-  .btn-sm { min-height: 56px; padding: 12px; font-size: 18px; border-radius: 16px; }
-  .btn-yes { background: var(--ok); color: #10230f; }
-  .btn-no { background: #4a3125; color: var(--text); }
-  .link { background: none; color: var(--muted); text-decoration: underline; font-size: 14px; padding: 4px; }
+  .btn:active:not(:disabled) { transform: translateY(6px); }
+  .btn:disabled { filter: grayscale(.6) brightness(.75); cursor: default; }
+  .btn .emoji { font-size: 34px; filter: drop-shadow(0 2px 0 #0003); }
+  .btn-ask   { background: linear-gradient(180deg, #ffc98a, var(--crema)); color: #4a2508; box-shadow: 0 7px 0 var(--crema-dark), 0 12px 20px #0006; }
+  .btn-ask:active:not(:disabled)   { box-shadow: 0 1px 0 var(--crema-dark), 0 3px 8px #0006; }
+  .btn-ready { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 7px 0 var(--ok-dark), 0 12px 20px #0006; }
+  .btn-ready:active:not(:disabled) { box-shadow: 0 1px 0 var(--ok-dark), 0 3px 8px #0006; }
+  .btn-sm { min-height: 60px; padding: 10px; font-size: 21px; border-radius: 20px; }
+  .btn-yes { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 6px 0 var(--ok-dark); }
+  .btn-no  { background: linear-gradient(180deg, #ffb2a3, var(--no)); color: #451309; box-shadow: 0 6px 0 var(--no-dark); }
+  .btn-milk { background: linear-gradient(180deg, #fff, var(--milk)); color: #4a2508; box-shadow: 0 6px 0 var(--milk-dark); }
+  .btn-yes:active:not(:disabled), .btn-no:active:not(:disabled), .btn-milk:active:not(:disabled) { box-shadow: 0 0 0 transparent; }
+  .btn.picked { outline: 4px solid #fff; outline-offset: 3px; }
+  .btn-ghost {
+    background: transparent; color: var(--no); border: 2px dashed #ff8f7a88;
+    min-height: 46px; font-size: 16px; border-radius: 16px; padding: 8px 14px; margin-top: 14px;
+  }
+  .btn-ghost:active { transform: scale(.97); }
+  .answer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .actions { display: grid; gap: 18px; margin-top: auto; padding-top: 6px; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.03); } }
 
-  .ready-banner { background: var(--ok); color: #10230f; border-color: transparent; }
-  .ready-banner p { color: #1f3b1d; }
+  /* ---------- classifica ---------- */
+  .board { background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 12px 14px; }
+  .board h3 { margin: 0 0 8px; font-size: 15px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
+  .board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .board li { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .board li .pts { margin-left: auto; color: var(--crema); }
+  .board .empty { color: var(--muted); font-size: 14px; font-weight: 500; }
+
+  .notif {
+    background: linear-gradient(180deg, #ffd27a, #f2a43a); color: #4a2508;
+    border-radius: 20px; padding: 12px 14px; display: flex; gap: 12px; align-items: center;
+    box-shadow: 0 5px 0 #c9781f;
+  }
+  .notif p { margin: 0; font-size: 14px; flex: 1; }
+  .notif button { background: #4a2508; color: #ffe2b0; padding: 10px 14px; border-radius: 14px; font-weight: 700; }
+
+  .link { background: none; color: var(--muted); text-decoration: underline; font-size: 14px; padding: 4px; font-weight: 500; }
 
   .toast {
-    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
-    transform: translateX(-50%) translateY(140%);
-    background: #f6ece3; color: #2a1408; font-weight: 700;
-    padding: 14px 18px; border-radius: 16px; box-shadow: 0 10px 30px #0008;
-    transition: transform .25s; max-width: 90vw; text-align: center; z-index: 10;
+    position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top));
+    transform: translate(-50%, -160%);
+    background: var(--milk); color: #4a2508; font-weight: 700;
+    padding: 12px 18px; border-radius: 18px; box-shadow: 0 6px 0 var(--milk-dark), 0 14px 30px #0008;
+    transition: transform .35s cubic-bezier(.3,1.6,.5,1); max-width: 92vw; text-align: center; z-index: 20;
   }
-  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.show { transform: translate(-50%, 0); }
+  .xp-float {
+    position: fixed; z-index: 30; pointer-events: none; font-weight: 700; font-size: 22px;
+    color: #ffd27a; text-shadow: 0 2px 0 #0008; animation: float 1.1s ease-out forwards;
+  }
+  @keyframes float { to { transform: translateY(-70px); opacity: 0; } }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; }
 
   dialog {
-    background: var(--card); color: var(--text); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 22px; width: min(92vw, 420px);
+    background: var(--panel); color: var(--text); border: 2px solid var(--line);
+    border-radius: var(--r); padding: 22px; width: min(92vw, 420px);
+    box-shadow: 0 8px 0 #0006;
   }
-  dialog::backdrop { background: #000a; }
-  dialog h3 { margin: 0 0 8px; font-size: 22px; }
-  dialog p { color: var(--muted); margin: 0 0 14px; }
+  dialog::backdrop { background: #000b; backdrop-filter: blur(3px); }
+  dialog h3 { margin: 0 0 6px; font-size: 24px; }
+  dialog p { color: var(--muted); margin: 0 0 14px; font-weight: 500; }
   input {
-    width: 100%; font: inherit; font-size: 18px; padding: 14px; border-radius: 14px;
-    border: 1px solid var(--line); background: #1a100a; color: var(--text); outline: none;
+    width: 100%; font: inherit; font-size: 20px; padding: 14px; border-radius: 16px;
+    border: 2px solid var(--line); background: #0004; color: var(--text); outline: none;
   }
   input:focus { border-color: var(--crema); }
-  .row { display: flex; gap: 10px; margin-top: 14px; }
+  .row { display: flex; gap: 12px; margin-top: 16px; }
   .row > * { flex: 1; }
-  .small { font-size: 13px; color: var(--muted); }
-  code { background: #1a100a; padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+  code { background: #0005; padding: 3px 7px; border-radius: 8px; word-break: break-all; font-size: 14px; }
   .hidden { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<canvas id="confetti"></canvas>
 <main>
   <header>
     <h1>☕ Caffè?</h1>
+    <button class="chip lvl" id="lvlChip" title="Il tuo livello">⭐ <span id="lvlNum">1</span></button>
     <button class="chip" id="meChip" title="Cambia nome"><span class="dot" id="conn"></span><span id="meName">—</span></button>
   </header>
 
-  <!-- Notifiche non attive -->
-  <div class="card hidden" id="notifCard">
-    <h2>Attiva le notifiche</h2>
-    <p>Così ti arriva l'avviso quando qualcuno chiede un caffè o quando è pronto.</p>
-    <div class="row"><button class="btn btn-sm btn-yes" id="notifBtn">Attiva</button></div>
-    <p class="small hidden" id="iosHint" style="margin-top:10px">Su iPhone: tocca Condividi → <b>Aggiungi alla schermata Home</b>, poi apri l'app da lì e attiva le notifiche.</p>
+  <div class="xp"><span id="lvlTitle">Apprendista</span><div class="bar"><i id="xpBar"></i></div><span id="xpTxt">0 XP</span></div>
+
+  <div class="notif hidden" id="notifCard">
+    <p id="notifTxt">Attiva le notifiche per sapere quando qualcuno chiede un caffè o quando è pronto.</p>
+    <button id="notifBtn">Attiva</button>
   </div>
 
-  <!-- Caffè pronto -->
-  <div class="card ready-banner hidden" id="readyCard">
-    <h2>☕ Il caffè è pronto!</h2>
-    <p id="readyInfo"></p>
-  </div>
-
-  <!-- Stato richiesta -->
-  <div class="card status" id="statusCard">
-    <div id="statusBody"><p>Nessuno ha ancora chiesto un caffè.</p></div>
-  </div>
+  <section class="stage" id="stage">
+    <svg class="cup" viewBox="0 0 200 180" aria-hidden="true">
+      <defs>
+        <clipPath id="cupClip"><path d="M38 62 H162 V108 Q162 162 100 162 Q38 162 38 108 Z"/></clipPath>
+      </defs>
+      <g class="steam" stroke="#fff4e8" stroke-width="7" stroke-linecap="round" fill="none">
+        <path d="M78 46 q-10 -12 0 -24 q10 -12 0 -24"/>
+        <path d="M100 42 q-10 -12 0 -24 q10 -12 0 -24"/>
+        <path d="M122 46 q-10 -12 0 -24 q10 -12 0 -24"/>
+      </g>
+      <ellipse cx="100" cy="170" rx="82" ry="9" fill="#0006"/>
+      <path d="M160 78 h10 a24 24 0 0 1 0 48 h-16" stroke="#fff4e8" stroke-width="12" fill="none"/>
+      <path d="M38 62 H162 V108 Q162 162 100 162 Q38 162 38 108 Z" fill="#fff4e8"/>
+      <g clip-path="url(#cupClip)">
+        <g class="liquid" id="liquid" style="transform: translateY(100px)">
+          <g class="wave">
+            <path d="M0 62 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V200 H0 Z" fill="var(--coffee)"/>
+            <path d="M0 62 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" stroke="var(--coffee-top)" stroke-width="5" fill="none"/>
+          </g>
+        </g>
+      </g>
+      <path d="M38 62 H162" stroke="#cdb7a0" stroke-width="6" stroke-linecap="round"/>
+      <path d="M52 80 V106" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+      <g id="face" fill="#4a2508">
+        <circle cx="84" cy="118" r="5"/><circle cx="116" cy="118" r="5"/>
+        <path id="mouth" d="M90 132 q10 8 20 0" stroke="#4a2508" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div id="statusBody"></div>
+  </section>
 
   <div class="actions">
-    <button class="btn btn-ask" id="askBtn">☕ Caffè?</button>
-    <button class="btn btn-ready" id="readyBtn">✅ Pronto</button>
-    <button class="link" id="moreBtn">Invita colleghi · notifiche ad app chiusa</button>
+    <button class="btn btn-ask" id="askBtn"><span class="emoji">☕</span> Caffè?</button>
+    <button class="btn btn-ready" id="readyBtn"><span class="emoji">✅</span> Pronto!</button>
   </div>
+
+  <section class="board">
+    <h3><span>🏆 Classifica di oggi</span><span>baristi ☕ · sì 👍</span></h3>
+    <ol id="board"></ol>
+  </section>
+
+  <button class="link" id="moreBtn">Invita colleghi · notifiche ad app chiusa</button>
 </main>
 
 <div class="toast" id="toast"></div>
 
 <dialog id="nameDlg">
-  <form method="dialog" id="nameForm">
+  <form method="dialog">
     <h3>Come ti chiami?</h3>
     <p>Gli altri vedranno questo nome quando chiedi o rispondi.</p>
-    <input id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Es. Dario" required>
-    <div class="row"><button class="btn btn-sm btn-ask" value="ok">Salva</button></div>
+    <input id="nameInput" maxlength="20" autocomplete="nickname" placeholder="Es. Dario" required>
+    <div class="row"><button class="btn btn-sm btn-ask" value="ok">Entra in gioco ☕</button></div>
   </form>
 </dialog>
 
@@ -165,10 +287,10 @@
   <p style="margin-top:18px">Le notifiche arrivano mentre l'app è aperta o in background. Per riceverle anche <b>ad app chiusa</b>, installa l'app gratuita <b>ntfy</b> e iscriviti al canale:</p>
   <p><code id="pushTopic"></code></p>
   <div class="row">
-    <a class="btn btn-sm btn-no" id="ntfyApp" style="text-decoration:none">Apri in ntfy</a>
-    <a class="btn btn-sm btn-no" id="ntfyWeb" target="_blank" rel="noopener" style="text-decoration:none">ntfy web</a>
+    <a class="btn btn-sm btn-milk" id="ntfyApp" style="text-decoration:none">Apri in ntfy</a>
+    <a class="btn btn-sm btn-milk" id="ntfyWeb" target="_blank" rel="noopener" style="text-decoration:none">ntfy web</a>
   </div>
-  <div class="row"><button class="btn btn-sm btn-no" onclick="this.closest('dialog').close()">Chiudi</button></div>
+  <div class="row"><button class="btn btn-sm btn-milk" onclick="this.closest('dialog').close()">Chiudi</button></div>
 </dialog>
 
 <script>
@@ -181,6 +303,8 @@
   const ASK_TTL = 30 * 60 * 1000;      // una richiesta vale 30 minuti
   const MEMBER_TTL = 12 * 3600 * 1000; // membri attivi nelle ultime 12 ore
   const START = Date.now();
+  const XP = { ask: 5, yes: 3, ready: 15 };
+  const LEVELS = ['Apprendista', 'Assaggiatore', 'Moka Master', 'Barista', 'Barista Pro', 'Re dell\'Espresso', 'Leggenda del Caffè'];
 
   const $ = id => document.getElementById(id);
   const store = {
@@ -191,33 +315,40 @@
     },
     get name() { return localStorage.getItem('caffe.name') || ''; },
     set name(v) { localStorage.setItem('caffe.name', v); },
+    get xp() { return +localStorage.getItem('caffe.xp') || 0; },
+    set xp(v) { localStorage.setItem('caffe.xp', v); },
   };
   const ME = store.id;
 
   // ---------- stato ----------
   const members = new Map();   // id -> {name, last}
-  const asks = new Map();      // askId -> {askId, fromId, name, ts, replies: Map id -> {name, answer}}
+  const asks = new Map();      // askId -> {askId, fromId, name, ts, cancelled, replies: Map id -> {name, answer}}
+  const stats = new Map();     // id -> {ready, yes}  (ultime 12 ore)
   let lastReady = null;        // {name, fromId, ts}
   const seen = new Set();
+  let lastConfirmedAsk = null;
 
+  const stat = id => { if (!stats.has(id)) stats.set(id, { ready: 0, yes: 0 }); return stats.get(id); };
   const activeAsk = () => {
     let best = null;
     for (const a of asks.values()) if (!best || a.ts > best.ts) best = a;
-    if (!best || Date.now() - best.ts > ASK_TTL) return null;
+    if (!best || best.cancelled || Date.now() - best.ts > ASK_TTL) return null;
     if (lastReady && lastReady.ts > best.ts) return null; // dopo "pronto" la richiesta è chiusa
     return best;
   };
   const otherMembers = excludeId => [...members.entries()]
     .filter(([id, m]) => id !== excludeId && Date.now() - m.last < MEMBER_TTL)
     .map(([id, m]) => ({ id, ...m }));
+  const nameOf = id => members.get(id)?.name || '?';
 
   // ---------- rete ----------
   async function publish(payload) {
     payload = { ...payload, fromId: ME, name: store.name };
-    await fetch(SERVER + '/', {
+    const r = await fetch(SERVER + '/', {
       method: 'POST',
       body: JSON.stringify({ topic: GROUP, message: JSON.stringify(payload) }),
     });
+    if (!r.ok) throw new Error('publish ' + r.status);
   }
   function publishPush(title, message) {
     fetch(SERVER + '/', {
@@ -248,44 +379,83 @@
 
     switch (p.type) {
       case 'ask':
-        asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, replies: new Map() });
-        if (live && !mine) notify(`☕ ${p.name}: Caffè?`, 'Tocca per rispondere sì o no', 'ask');
+        asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, cancelled: false, replies: new Map() });
+        if (live && !mine) { notify(`☕ ${p.name}: Caffè?`, 'Tocca per rispondere sì o no', 'ask'); bump('wiggle'); }
         break;
+      case 'cancel': {
+        const a = asks.get(p.askId);
+        if (!a || a.fromId !== p.fromId) break;
+        a.cancelled = true;
+        if (live && !mine) notify(`🚫 ${p.name} ha annullato il caffè`, 'Niente caffè per ora', 'ask');
+        break;
+      }
       case 'reply': {
         const a = asks.get(p.askId);
         if (!a) break;
+        const before = a.replies.get(p.fromId)?.answer;
         a.replies.set(p.fromId, { name: p.name, answer: p.answer });
+        if (p.answer === 'yes' && before !== 'yes') stat(p.fromId).yes++;
+        if (p.answer !== 'yes' && before === 'yes') stat(p.fromId).yes--;
         if (live && a.fromId === ME && !mine) {
           const r = tally(a);
-          const msg = r.total && r.yes === r.total ? 'Confermato da tutti! ✅' : `${r.yes} su ${r.total} hanno detto sì`;
+          const msg = r.total && r.yes.length === r.total ? 'Confermato da tutti! ✅' : `${r.yes.length} su ${r.total} · sì: ${r.yes.map(y => y.name).join(', ') || 'nessuno'}`;
           notify(`${p.name} ${p.answer === 'yes' ? 'dice sì 👍' : 'passa 👎'}`, msg, 'reply');
+          bump('pop');
         }
         break;
       }
       case 'ready':
         lastReady = { name: p.name, fromId: p.fromId, ts };
-        if (live && !mine) notify('☕ Il caffè è pronto!', `Te lo dice ${p.name}`, 'ready');
+        stat(p.fromId).ready++;
+        if (live && !mine) { notify('☕ Il caffè è pronto!', `Te lo dice ${p.name}`, 'ready'); confetti(); bump('pop'); }
         break;
     }
     render();
   }
 
   function tally(a) {
-    const others = otherMembers(a.fromId);
-    // chi ha risposto conta comunque, anche se non era nell'elenco membri
-    const ids = new Set([...others.map(o => o.id), ...a.replies.keys()]);
+    const ids = new Set([...otherMembers(a.fromId).map(o => o.id), ...a.replies.keys()]);
     ids.delete(a.fromId);
-    let yes = 0;
-    for (const r of a.replies.values()) if (r.answer === 'yes') yes++;
-    return { yes, total: ids.size, ids: [...ids] };
+    const yes = [], no = [], wait = [];
+    for (const id of ids) {
+      const rep = a.replies.get(id);
+      const item = { id, name: rep?.name || nameOf(id) };
+      (rep ? (rep.answer === 'yes' ? yes : no) : wait).push(item);
+    }
+    return { yes, no, wait, total: ids.size, ids: [...ids] };
+  }
+
+  // ---------- gioco: XP e livelli ----------
+  function gainXp(n, el) {
+    const lvlBefore = level().n;
+    store.xp = store.xp + n;
+    const b = (el || $('lvlChip')).getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = 'xp-float'; f.textContent = `+${n} XP`;
+    f.style.left = (b.left + b.width / 2 - 30) + 'px'; f.style.top = (b.top - 10) + 'px';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
+    if (level().n > lvlBefore) { toast(`🎉 Livello ${level().n}: ${level().title}!`); confetti(); }
+    renderXp();
+  }
+  function level() {
+    const xp = store.xp;
+    const n = Math.floor(Math.sqrt(xp / 20)) + 1;          // 0, 20, 80, 180, 320…
+    const cur = 20 * (n - 1) ** 2, next = 20 * n ** 2;
+    return { n, title: LEVELS[Math.min(n - 1, LEVELS.length - 1)], pct: (xp - cur) / (next - cur) * 100, xp, next };
+  }
+  function renderXp() {
+    const l = level();
+    $('lvlNum').textContent = l.n;
+    $('lvlTitle').textContent = l.title;
+    $('xpBar').style.width = l.pct + '%';
+    $('xpTxt').textContent = `${l.xp}/${l.next} XP`;
   }
 
   // ---------- notifiche ----------
   async function notify(title, body, tag) {
     if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-    if (!document.hidden) toast(title + ' — ' + body);
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    if (!document.hidden) return;
+    if (!document.hidden) toast(title);
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
     const opts = { body, tag, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: location.href } };
     try {
       const reg = await navigator.serviceWorker?.ready;
@@ -302,93 +472,193 @@
     const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const supported = 'Notification' in window;
-    const show = (supported && Notification.permission === 'default') || (isIOS && !standalone && !supported);
-    $('notifCard').classList.toggle('hidden', !show);
-    $('notifBtn').classList.toggle('hidden', !supported);
-    $('iosHint').classList.toggle('hidden', !(isIOS && !standalone));
+    if (isIOS && !standalone) {
+      $('notifTxt').innerHTML = 'Su iPhone: Condividi → <b>Aggiungi alla schermata Home</b>, poi apri l\'app da lì per le notifiche.';
+      $('notifBtn').classList.add('hidden');
+      $('notifCard').classList.remove('hidden');
+      return;
+    }
+    $('notifCard').classList.toggle('hidden', !(supported && Notification.permission === 'default'));
   }
 
   let toastTimer;
   function toast(text) {
     const t = $('toast');
     t.textContent = text; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+  function bump(cls) {
+    const s = $('stage');
+    s.classList.remove('pop'); void s.offsetWidth; s.classList.add(cls);
+    if (cls === 'pop') setTimeout(() => s.classList.remove('pop'), 600);
+  }
+
+  // ---------- coriandoli ----------
+  const cv = $('confetti'), cx = cv.getContext('2d');
+  let parts = [], raf = 0;
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    const colors = ['#f2b56b', '#7ee08a', '#fff4e8', '#ff8f7a', '#ffd27a', '#a4652f'];
+    for (let i = 0; i < 140; i++) parts.push({
+      x: cv.width / 2, y: cv.height * .35,
+      vx: (Math.random() - .5) * 22 * devicePixelRatio, vy: (-Math.random() * 18 - 6) * devicePixelRatio,
+      r: (Math.random() * 6 + 4) * devicePixelRatio, c: colors[i % colors.length],
+      a: Math.random() * 6, va: (Math.random() - .5) * .4, life: 0,
+      bean: Math.random() < .25,
+    });
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function tick() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(p => p.life < 160 && p.y < cv.height + 40);
+    for (const p of parts) {
+      p.life++; p.vy += .55 * devicePixelRatio; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.bean ? '#6b3a1e' : p.c;
+      if (p.bean) { cx.beginPath(); cx.ellipse(0, 0, p.r, p.r * .7, 0, 0, Math.PI * 2); cx.fill();
+        cx.strokeStyle = '#2b1608'; cx.lineWidth = p.r * .2; cx.beginPath(); cx.moveTo(-p.r * .8, 0); cx.quadraticCurveTo(0, p.r * .4, p.r * .8, 0); cx.stroke(); }
+      else cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+      cx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tick) : 0;
+    if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
   }
 
   // ---------- UI ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hhmm = ts => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const list = arr => arr.map(x => esc(x.name)).join(', ');
+  const initial = n => esc((n || '?').trim().charAt(0).toUpperCase());
+
+  function setCup(level, mood) {
+    // level 0..1 → livello del caffè; mood: happy | sad | wow
+    const y = 100 - level * 92;
+    $('liquid').style.transform = `translateY(${y}px)`;
+    const ink = level > .45 ? '#fff4e8' : '#4a2508';
+    $('face').setAttribute('fill', ink); $('mouth').setAttribute('stroke', ink);
+    $('mouth').setAttribute('d', mood === 'sad' ? 'M90 136 q10 -8 20 0' : mood === 'wow' ? 'M94 130 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0' : 'M90 132 q10 8 20 0');
+  }
+  function chipsHtml(r) {
+    return r.yes.map(p => `<span class="person yes"><span class="av">${initial(p.name)}</span>${esc(p.name)}</span>`).join('')
+      + r.wait.map(p => `<span class="person"><span class="av">${initial(p.name)}</span>${esc(p.name)} …</span>`).join('')
+      + r.no.map(p => `<span class="person no"><span class="av">${initial(p.name)}</span>${esc(p.name)}</span>`).join('');
+  }
 
   function render() {
     $('meName').textContent = store.name || 'Il tuo nome';
-
-    const showReady = lastReady && Date.now() - lastReady.ts < ASK_TTL;
-    $('readyCard').classList.toggle('hidden', !showReady);
-    if (showReady) $('readyInfo').textContent = `Da ${lastReady.fromId === ME ? 'te' : lastReady.name} alle ${hhmm(lastReady.ts)}`;
-
+    const stage = $('stage'), body = $('statusBody');
     const a = activeAsk();
-    const body = $('statusBody');
-    if (!a) {
+    const showReady = !a && lastReady && Date.now() - lastReady.ts < ASK_TTL;
+    stage.classList.toggle('hot', !!showReady);
+    if (!(a && a.fromId !== ME && !a.replies.get(ME))) stage.classList.remove('wiggle');
+
+    $('askBtn').disabled = !!(a && a.fromId === ME);
+    $('askBtn').innerHTML = a && a.fromId === ME
+      ? '<span class="emoji">⏳</span> In attesa…'
+      : '<span class="emoji">☕</span> Caffè?';
+    $('readyBtn').classList.toggle('pulse', !!(a && a.fromId === ME && tally(a).yes.length && tally(a).yes.length === tally(a).total));
+
+    if (showReady) {
+      setCup(1, 'wow');
+      body.innerHTML = `
+        <p class="kicker">${hhmm(lastReady.ts)}</p>
+        <div class="headline">☕ Il caffè è pronto!</div>
+        <p class="names">Da ${lastReady.fromId === ME ? '<b>te</b>' : `<b>${esc(lastReady.name)}</b>`} · corri!</p>`;
+    } else if (!a) {
+      setCup(0, 'happy');
       const n = otherMembers(ME).length;
-      body.innerHTML = `<p>Nessuna richiesta in corso.</p><p class="small">${n ? `${n + 1} persone nel gruppo oggi` : 'Invita i colleghi con il link qui sotto.'}</p>`;
-      return;
-    }
-    const r = tally(a);
-    if (a.fromId === ME) {
-      const allYes = r.total > 0 && r.yes === r.total;
-      const pct = r.total ? Math.round(r.yes / r.total * 100) : 0;
-      const chips = r.ids.map(id => {
-        const rep = a.replies.get(id);
-        const name = rep?.name || members.get(id)?.name || '?';
-        const cls = rep ? (rep.answer === 'yes' ? 'yes' : 'no') : '';
-        const mark = rep ? (rep.answer === 'yes' ? '✓' : '✗') : '…';
-        return `<span class="person ${cls}">${mark} ${esc(name)}</span>`;
-      }).join('');
       body.innerHTML = `
-        <p>Hai chiesto un caffè alle ${hhmm(a.ts)}</p>
-        <div class="big ${allYes ? 'ok' : ''}">${allYes ? 'Confermato ✅' : r.total ? `${r.yes} su ${r.total}` : 'In attesa…'}</div>
-        ${r.total ? `<div class="progress"><i style="width:${pct}%"></i></div>` : '<p class="small">Ancora nessun collega nel gruppo: condividi il link.</p>'}
-        <div class="people">${chips}</div>`;
+        <div class="headline">Tazza vuota</div>
+        <p class="names">${n ? `${n + 1} giocatori nel gruppo oggi. Offri tu?` : 'Invita i colleghi con il link in fondo.'}</p>`;
+    } else if (a.fromId === ME) {
+      const r = tally(a);
+      const allYes = r.total > 0 && r.yes.length === r.total;
+      setCup(r.total ? r.yes.length / r.total : 0, allYes ? 'wow' : r.no.length && !r.yes.length ? 'sad' : 'happy');
+      if (allYes && lastConfirmedAsk !== a.askId) { lastConfirmedAsk = a.askId; confetti(); }
+      body.innerHTML = `
+        <p class="kicker">Hai chiesto un caffè alle ${hhmm(a.ts)}</p>
+        <div class="score ${allYes ? 'ok' : ''}">${allYes ? 'Confermato ✅' : r.total ? `${r.yes.length} <small>su</small> ${r.total}` : 'In attesa…'}</div>
+        <p class="names">${r.yes.length ? `👍 <b>${list(r.yes)}</b>` : r.total ? 'Ancora nessun sì' : 'Nessun collega nel gruppo: condividi il link.'}</p>
+        <div class="people">${chipsHtml(r)}</div>
+        <button class="btn btn-ghost" id="cancelBtn">✖ Annulla richiesta</button>`;
+      $('cancelBtn').onclick = cancelAsk;
     } else {
+      const r = tally(a);
       const mineRep = a.replies.get(ME);
+      setCup(r.total ? r.yes.length / r.total : 0, mineRep?.answer === 'no' ? 'sad' : 'happy');
+      if (!mineRep) stage.classList.add('wiggle');
       body.innerHTML = `
-        <p>${hhmm(a.ts)}</p>
-        <h2>${esc(a.name)} chiede: Caffè?</h2>
-        <p class="small">${r.yes} su ${r.total} hanno detto sì</p>
+        <p class="kicker">${hhmm(a.ts)}</p>
+        <div class="headline">${esc(a.name)} chiede: Caffè?</div>
+        <p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
         <div class="answer">
-          <button class="btn btn-sm btn-yes" data-ans="yes" ${mineRep?.answer === 'yes' ? 'disabled' : ''}>👍 Sì</button>
-          <button class="btn btn-sm btn-no" data-ans="no" ${mineRep?.answer === 'no' ? 'disabled' : ''}>👎 No</button>
-        </div>
-        ${mineRep ? `<p class="small">Hai risposto ${mineRep.answer === 'yes' ? 'sì' : 'no'}. Puoi cambiare idea.</p>` : ''}`;
-      body.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => reply(a.askId, b.dataset.ans));
+          <button class="btn btn-sm btn-yes ${mineRep?.answer === 'yes' ? 'picked' : ''}" data-ans="yes">👍 Sì!</button>
+          <button class="btn btn-sm btn-no ${mineRep?.answer === 'no' ? 'picked' : ''}" data-ans="no">👎 No</button>
+        </div>`;
+      body.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => reply(a, b.dataset.ans, b));
     }
+    renderBoard();
+  }
+
+  function renderBoard() {
+    const rows = [...stats.entries()]
+      .filter(([, s]) => s.ready || s.yes)
+      .map(([id, s]) => ({ id, name: nameOf(id), ...s, pts: s.ready * XP.ready + s.yes * XP.yes }))
+      .sort((x, y) => y.pts - x.pts).slice(0, 5);
+    const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+    $('board').innerHTML = rows.length
+      ? rows.map((r, i) => `<li><span>${medals[i]}</span><span>${esc(r.name)}${r.id === ME ? ' (tu)' : ''}</span>
+          <span class="pts">${r.ready} ☕ · ${r.yes} 👍</span></li>`).join('')
+      : '<li class="empty">Ancora nessun caffè oggi. Chi apre le danze?</li>';
   }
 
   async function guard(fn) {
     if (!store.name) { await askName(); if (!store.name) return; }
     askPermission();
-    try { await fn(); } catch { toast('Connessione assente, riprova'); }
+    try { await fn(); } catch { toast('📡 Connessione assente, riprova'); }
   }
 
-  function reply(askId, answer) {
-    guard(() => publish({ type: 'reply', askId, answer }));
+  function reply(a, answer, el) {
+    guard(async () => {
+      const first = !a.replies.get(ME);
+      await publish({ type: 'reply', askId: a.askId, answer });
+      if (first && answer === 'yes') gainXp(XP.yes, el);
+    });
   }
 
-  $('askBtn').onclick = () => guard(async () => {
+  function cancelAsk() {
+    const a = activeAsk();
+    if (!a || a.fromId !== ME) return;
+    guard(async () => {
+      await publish({ type: 'cancel', askId: a.askId });
+      publishPush(`🚫 ${store.name} ha annullato il caffè`, 'Niente caffè per ora');
+      toast('Richiesta annullata');
+    });
+  }
+
+  $('askBtn').onclick = e => guard(async () => {
     const askId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await publish({ type: 'ask', askId });
     publishPush(`☕ ${store.name}: Caffè?`, 'Apri l\'app per rispondere sì o no');
     toast('Richiesta inviata a tutti ☕');
+    gainXp(XP.ask, e.currentTarget);
+    bump('pop');
   });
 
-  $('readyBtn').onclick = () => guard(async () => {
-    await publish({ type: 'ready' });
-    publishPush('☕ Il caffè è pronto!', `Te lo dice ${store.name}`);
-    toast('Avvisati tutti: il caffè è pronto ✅');
-  });
+  $('readyBtn').onclick = e => {
+    const el = e.currentTarget;
+    guard(async () => {
+      await publish({ type: 'ready' });
+      publishPush('☕ Il caffè è pronto!', `Te lo dice ${store.name}`);
+      toast('Avvisati tutti: il caffè è pronto ✅');
+      gainXp(XP.ready, el);
+      confetti(); bump('pop');
+    });
+  };
 
   $('notifBtn').onclick = askPermission;
   $('meChip').onclick = () => askName();
+  $('lvlChip').onclick = () => toast(`⭐ Livello ${level().n} · ${level().title} — Caffè? +${XP.ask}, Sì +${XP.yes}, Pronto +${XP.ready}`);
 
   function askName() {
     return new Promise(resolve => {
@@ -419,6 +689,7 @@
   // ---------- avvio ----------
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   renderNotifCard();
+  renderXp();
   render();
   connect();
   const hello = () => store.name && publish({ type: 'hello' }).catch(() => {});

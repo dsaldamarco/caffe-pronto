@@ -2,8 +2,11 @@
 
 Webapp per il telefono con due tasti:
 
-- **☕ Caffè?** – chiede a tutto il gruppo se vuole un caffè. Gli altri ricevono una notifica e rispondono 👍 Sì / 👎 No. Tu vedi in tempo reale "2 su 3" e, quando dicono tutti sì, **Confermato ✅**.
+- **☕ Caffè?** – chiede a tutto il gruppo se vuole un caffè. Gli altri ricevono una notifica e rispondono 👍 Sì / 👎 No. Tu vedi in tempo reale "2 su 3" con i nomi di chi ha accettato e, quando dicono tutti sì, **Confermato ✅**.
 - **✅ Pronto** – avvisa tutti che il caffè è pronto.
+- **✖ Annulla richiesta** – chi ha chiesto può ritirare la richiesta; gli altri vengono avvisati.
+
+Ed è un piccolo gioco: la tazza si riempie man mano che arrivano i sì, guadagni XP e sali di livello (Caffè? +5, Sì +3, Pronto +15) e c'è la classifica di oggi dei baristi.
 
 👉 **App:** https://dsaldamarco.github.io/caffe-pronto/
 
