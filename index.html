@@ -58,12 +58,13 @@
 
   /* ---------- header ---------- */
   header { display: flex; align-items: center; gap: 8px; }
-  header h1 { font-size: 24px; margin: 0 auto 0 0; font-weight: 700; letter-spacing: .3px; }
+  header h1 { font-size: 24px; white-space: nowrap; margin: 0 auto 0 0; font-weight: 700; letter-spacing: .3px; }
   .chip {
     font: inherit; font-size: 14px; color: var(--text); background: var(--panel);
     border: 2px solid var(--line); border-radius: 999px; padding: 5px 11px;
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;
   }
+  #meName { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #888; box-shadow: 0 0 0 3px #8882; }
   .dot.on { background: var(--ok); box-shadow: 0 0 0 3px #7ee08a33; }
   .chip-stats { background: linear-gradient(180deg, #ffd27a, #f2a43a); color: #4a2508; border-color: #c9781f; font-weight: 700; }
@@ -234,6 +235,15 @@
   }
   .update button { background: #4a2508; color: #ffe2b0; padding: 9px 14px; border-radius: 12px; font-weight: 700; }
   #newsList { margin: 0 0 6px; padding-left: 20px; display: grid; gap: 8px; font-weight: 500; }
+  .avatars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .avatars button { padding: 0; min-width: 0; font-size: 24px; aspect-ratio: 1; border-radius: 14px; background: #0004; border: 2px solid transparent; }
+  .avatars button.on { border-color: var(--crema); background: #f2b56b33; transform: scale(1.08); }
+  .person .av.emo { background: none; font-size: 20px; width: 26px; }
+  .eta { margin: 10px auto 2px; max-width: 300px; }
+  .eta-txt { font-size: 15px; color: var(--crema); margin-bottom: 6px; }
+  .eta-bar { height: 12px; border-radius: 99px; background: #0005; border: 2px solid var(--line); overflow: hidden; }
+  .eta-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd27a, #f2a43a); border-radius: 99px; transition: width 1s linear; }
+  .eta.late .eta-txt { color: var(--ok); animation: pulse 1.6s ease-in-out infinite; }
   #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; }
 
   dialog {
@@ -331,9 +341,11 @@
 
 <dialog id="nameDlg">
   <form method="dialog">
-    <h3>Come ti chiami?</h3>
+    <h3>Chi sei?</h3>
     <p>Gli altri vedranno questo nome quando chiedi o rispondi.</p>
     <input id="nameInput" maxlength="20" autocomplete="nickname" placeholder="Es. Dario" required>
+    <p style="margin:14px 0 0">Scegli il tuo avatar:</p>
+    <div class="avatars" id="avatars"></div>
     <div class="row"><button class="btn btn-sm btn-ask" value="ok">Entra in gioco ☕</button></div>
   </form>
 </dialog>
@@ -382,11 +394,12 @@
 
   const $ = id => document.getElementById(id);
   const DRINKS = {
-    caffe:  { emoji: '☕', q: 'Caffè?', one: 'un caffè', the: 'il caffè', ready: 'Il caffè è pronto!', title: 'Caffè', plural: 'caffè',
+    caffe:  { adj: 'Pronto', emoji: '☕', q: 'Caffè?', one: 'un caffè', the: 'il caffè', ready: 'Il caffè è pronto!', title: 'Caffè', plural: 'caffè',
               it: 'lo', liquid: '#6b3a1e', top: '#a4652f', ink: '#fff4e8', other: 'tisana' },
-    tisana: { emoji: '🍵', q: 'Tisana?', one: 'una tisana', the: 'la tisana', ready: 'La tisana è pronta!', title: 'Tisana', plural: 'tisane',
+    tisana: { adj: 'Pronta', emoji: '🍵', q: 'Tisana?', one: 'una tisana', the: 'la tisana', ready: 'La tisana è pronta!', title: 'Tisana', plural: 'tisane',
               it: 'la', liquid: '#c98a2e', top: '#ecc06a', ink: '#4a2508', other: 'caffè' },
   };
+  const ETA = 5 * 60 * 1000; // "pronto tra circa 5 minuti" da quando parte la richiesta
   const drinkOf = x => (x && DRINKS[x.drink]) ? x.drink : 'caffe';
   const store = {
     get id() {
@@ -396,6 +409,8 @@
     },
     get name() { return localStorage.getItem('caffe.name') || ''; },
     set name(v) { localStorage.setItem('caffe.name', v); },
+    get avatar() { return localStorage.getItem('caffe.avatar') || ''; },
+    set avatar(v) { localStorage.setItem('caffe.avatar', v); },
     get drink() { return DRINKS[localStorage.getItem('caffe.drink')] ? localStorage.getItem('caffe.drink') : 'caffe'; },
     set drink(v) { localStorage.setItem('caffe.drink', v); },
   };
@@ -427,7 +442,7 @@
 
   // ---------- rete ----------
   async function publish(payload, keepalive = false) {
-    payload = { ...payload, fromId: ME, name: store.name };
+    payload = { ...payload, fromId: ME, name: store.name, avatar: store.avatar || undefined };
     const r = await fetch(SERVER + '/', {
       method: 'POST', keepalive,
       body: JSON.stringify({ topic: GROUP, message: JSON.stringify(payload) }),
@@ -460,7 +475,7 @@
     const live = ts > START - 3000; // i messaggi vecchi (storico) non fanno notifiche
     const mine = p.fromId === ME;
     const prev = members.get(p.fromId);
-    if (!prev || ts >= prev.last) members.set(p.fromId, { name: p.name || prev?.name || '?', last: ts, online: p.type !== 'bye' });
+    if (!prev || ts >= prev.last) members.set(p.fromId, { name: p.name || prev?.name || '?', avatar: p.avatar || prev?.avatar || '', last: ts, online: p.type !== 'bye' });
 
     switch (p.type) {
       case 'digest':
@@ -847,6 +862,9 @@
   const hhmm = ts => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   const list = arr => arr.map(x => esc(x.name)).join(', ');
   const initial = n => esc((n || '?').trim().charAt(0).toUpperCase());
+  const AVATARS = ['☕','🍵','🦊','🐱','🐶','🐼','🐸','🦄','🐙','🐝','🦉','🐧','🐨','🐯','🦁','🐵','🐰','🐻','🐷','🦖','🌵','🍩','🚀','⭐'];
+  const avatarOf = id => { const e = id === ME ? store.avatar : members.get(id)?.avatar; return AVATARS.includes(e) ? e : ''; };
+  const avHtml = (id, name) => { const e = avatarOf(id); return e ? `<span class="av emo">${e}</span>` : `<span class="av">${initial(name)}</span>`; };
 
   function setCup(level, mood, drink = 'caffe') {
     // level 0..1 → livello della bevanda; mood: happy | sad | wow
@@ -859,16 +877,30 @@
     $('face').setAttribute('fill', ink); $('mouth').setAttribute('stroke', ink);
     $('mouth').setAttribute('d', mood === 'sad' ? 'M90 136 q10 -8 20 0' : mood === 'wow' ? 'M94 130 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0' : 'M90 132 q10 8 20 0');
   }
+  function etaHtml(a) {
+    return `<div class="eta" id="eta" data-ts="${a.ts}" data-drink="${a.drink}"><div class="eta-txt"></div><div class="eta-bar"><i style="width:${Math.max(0, Math.min(100, (a.ts + ETA - Date.now()) / ETA * 100)).toFixed(1)}%"></i></div></div>`;
+  }
+  function updateEta() {
+    const el = $('eta'); if (!el) return;
+    const left = +el.dataset.ts + ETA - Date.now();
+    const D = DRINKS[el.dataset.drink] || DRINKS.caffe;
+    const mins = Math.ceil(left / 60000);
+    el.querySelector('.eta-txt').textContent = left <= 0 ? `${D.emoji} Quasi ${D.adj.toLowerCase()}…`
+      : mins <= 1 ? `⏱️ ${D.adj} tra meno di un minuto` : `⏱️ ${D.adj} tra circa ${mins} minuti`;
+    el.querySelector('i').style.width = Math.max(0, Math.min(100, left / ETA * 100)).toFixed(1) + '%';
+    el.classList.toggle('late', left <= 0);
+  }
+  setInterval(updateEta, 1000);
   function chipsHtml(r) {
     const me = x => x.id === ME ? { ...x, name: 'Tu' } : x;
     r = { yes: r.yes.map(me), wait: r.wait.map(me), no: r.no.map(me) };
-    return r.yes.map(p => `<span class="person yes"><span class="av">${initial(p.name)}</span>${esc(p.name)}</span>`).join('')
-      + r.wait.map(p => `<span class="person"><span class="av">${initial(p.name)}</span>${esc(p.name)} …</span>`).join('')
-      + r.no.map(p => `<span class="person no"><span class="av">${initial(p.name)}</span>${esc(p.name)}</span>`).join('');
+    return r.yes.map(p => `<span class="person yes">${avHtml(p.id, p.name)}${esc(p.name)}</span>`).join('')
+      + r.wait.map(p => `<span class="person">${avHtml(p.id, p.name)}${esc(p.name)} …</span>`).join('')
+      + r.no.map(p => `<span class="person no">${avHtml(p.id, p.name)}${esc(p.name)}</span>`).join('');
   }
 
   function render() {
-    $('meName').textContent = store.name || 'Il tuo nome';
+    $('meName').textContent = (store.avatar ? store.avatar + ' ' : '') + (store.name || 'Il tuo nome');
     const stage = $('stage'), body = $('statusBody');
     const a = activeAsk();
     const showReady = !a && lastReady && Date.now() - lastReady.ts < ASK_TTL;
@@ -909,13 +941,14 @@
         <p class="kicker">Hai chiesto ${AD.one} ${AD.emoji} alle ${hhmm(a.ts)}</p>
         <div class="score ${allYes ? 'ok' : ''}">${allYes ? 'Confermato ✅' : r.total ? `${r.yes.length} <small>su</small> ${r.total}` : 'In attesa…'}</div>
         <p class="names">${r.yes.length ? `👍 <b>${list(r.yes)}</b>` : r.total ? 'Ancora nessun sì' : 'Nessun collega nel gruppo: condividi il link.'}</p>
+        ${etaHtml(a)}
         <div class="people">${chipsHtml(r)}</div>
         <button class="btn btn-ghost" id="cancelBtn">✖ Annulla richiesta</button>`;
       $('cancelBtn').onclick = cancelAsk;
     } else {
       const r = tally(a);
       const mineRep = a.replies.get(ME);
-      const others = `<p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
+      const others = `${etaHtml(a)}<p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
         <div class="people">${chipsHtml(r)}</div>`;
       if (!mineRep) {
         setCup(r.total ? r.yes.length / r.total : 0, 'happy', a.drink);
@@ -952,6 +985,7 @@
       body.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => reply(a, b.dataset.ans, b));
     }
     renderBoard();
+    updateEta();
   }
 
   function renderBoard() {
@@ -961,7 +995,7 @@
       .sort((x, y) => y.pts - x.pts).slice(0, 5);
     const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
     $('board').innerHTML = rows.length
-      ? rows.map((r, i) => `<li><span>${medals[i]}</span><span>${esc(r.name)}${r.id === ME ? ' (tu)' : ''}</span>
+      ? rows.map((r, i) => `<li><span>${medals[i]}</span><span>${avatarOf(r.id) ? avatarOf(r.id) + ' ' : ''}${esc(r.name)}${r.id === ME ? ' (tu)' : ''}</span>
           <span class="pts">${r.ready} 🫖 · ${r.yes} 👍</span></li>`).join('')
       : '<li class="empty">Ancora niente oggi. Chi apre le danze?</li>';
   }
@@ -1033,6 +1067,12 @@
     return new Promise(resolve => {
       const dlg = $('nameDlg');
       $('nameInput').value = store.name;
+      let pick = store.avatar;
+      const grid = $('avatars');
+      grid.innerHTML = AVATARS.map(e => `<button type="button" class="${e === pick ? 'on' : ''}">${e}</button>`).join('');
+      grid.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; pick = b.textContent;
+        grid.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+      dlg.addEventListener('close', () => { if (pick) store.avatar = pick; }, { once: true });
       dlg.showModal();
       dlg.addEventListener('close', () => {
         const v = $('nameInput').value.trim();
@@ -1061,7 +1101,7 @@
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
   // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
-  const APP_VERSION = '2026.12.08-2';
+  const APP_VERSION = '2026.12.08-3';
   const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   async function checkUpdate() {
     try {
