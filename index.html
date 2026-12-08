@@ -826,7 +826,8 @@
     try { new Notification(title, opts); } catch {}
   }
   async function askPermission() {
-    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'default') { if (!pushOn) enablePush(); return; } // ritenta l'iscrizione con un tocco (serve su iPhone)
     try { await Notification.requestPermission(); } catch {}
     enablePush();
     renderNotifCard();
