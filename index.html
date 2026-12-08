@@ -479,7 +479,15 @@
   // Storico condiviso: se FIREBASE_CONFIG è impostato, chi preme "Pronto" salva il giro di caffè
   // su Firestore (un documento per giorno) e tutti leggono le stesse statistiche.
   // Senza Firebase si usa lo storico salvato su questo telefono (ntfy tiene i messaggi solo 12 ore).
-  const FIREBASE_CONFIG = null; // ← qui va la configurazione web di Firebase
+  // Configurazione web di Firebase: sono identificativi pubblici, la protezione la fanno le regole in firestore.rules.
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyCDLZUgYY0KkZJV2A2I2_Vt39KHD811ZsI',
+    authDomain: 'caffepronto.firebaseapp.com',
+    projectId: 'caffepronto',
+    storageBucket: 'caffepronto.firebasestorage.app',
+    messagingSenderId: '226114493962',
+    appId: '1:226114493962:web:90b94bd2f80f31ec60c9f3',
+  };
   const FIREBASE_VERSION = '12.0.0';
   let fb = null, remoteCache = null;
   async function initFirebase() {
