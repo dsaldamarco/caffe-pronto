@@ -133,6 +133,8 @@
   .btn-ask   { background: linear-gradient(180deg, #ffc98a, var(--crema)); color: #4a2508; box-shadow: 0 7px 0 var(--crema-dark), 0 12px 20px #0006; }
   .btn-ask:active:not(:disabled)   { box-shadow: 0 1px 0 var(--crema-dark), 0 3px 8px #0006; }
   .btn-ready { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 7px 0 var(--ok-dark), 0 12px 20px #0006; }
+  .btn-ready:disabled { flex-direction: column; gap: 0; }
+  .btn-ready small { font-size: 14px; font-weight: 600; opacity: .8; display: block; }
   .btn-ready:active:not(:disabled) { box-shadow: 0 1px 0 var(--ok-dark), 0 3px 8px #0006; }
   .btn-sm { min-height: 60px; padding: 10px; font-size: 21px; border-radius: 20px; }
   .btn-yes { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 6px 0 var(--ok-dark); }
@@ -364,7 +366,7 @@
     let best = null;
     for (const a of asks.values()) if (!best || a.ts > best.ts) best = a;
     if (!best || best.cancelled || Date.now() - best.ts > ASK_TTL) return null;
-    if (lastReady && lastReady.ts > best.ts) return null; // dopo "pronto" la richiesta è chiusa
+    if (best.done) return null; // dopo "pronto" la richiesta è chiusa
     return best;
   };
   const otherMembers = excludeId => [...members.entries()]
@@ -439,11 +441,16 @@
         }
         break;
       }
-      case 'ready':
+      case 'ready': {
+        // vale solo se arriva da chi ha chiesto quel caffè
+        const a = asks.get(p.askId);
+        if (!a || a.fromId !== p.fromId || a.cancelled || a.done) break;
+        a.done = true;
         lastReady = { name: p.name, fromId: p.fromId, ts };
         stat(p.fromId).ready++;
         if (live && !mine) { notify('☕ Il caffè è pronto!', `Te lo dice ${p.name}`, 'ready'); confetti(); bump('pop'); }
         break;
+      }
     }
     render();
   }
@@ -504,7 +511,7 @@
       if (type === 'ask') asksH.set(askId, { t, fromId, name, cancelled: false, replies: new Map() });
       else if (type === 'cancel') { const a = asksH.get(askId); if (a && a.fromId === fromId) a.cancelled = true; }
       else if (type === 'reply') { const a = asksH.get(askId); if (a) a.replies.set(fromId, { name, answer }); }
-      else if (type === 'ready') addDay(t, 1);
+      else if (type === 'ready') { const a = asksH.get(askId); if (a && a.fromId === fromId && !a.cancelled && !a.done) { a.done = true; addDay(t, 1); } }
     }
     for (const a of asksH.values()) {
       if (a.cancelled) continue;
@@ -732,6 +739,11 @@
     $('askBtn').innerHTML = a && a.fromId === ME
       ? '<span class="emoji">⏳</span> In attesa…'
       : '<span class="emoji">☕</span> Caffè?';
+    const canReady = !!(a && a.fromId === ME);
+    $('readyBtn').disabled = !canReady;
+    $('readyBtn').innerHTML = canReady
+      ? '<span class="emoji">✅</span> Pronto!'
+      : `<span>🔒 Pronto!</span><small>${a ? `lo dice ${esc(a.name)}` : 'prima chiedi un caffè'}</small>`;
     $('readyBtn').classList.toggle('pulse', !!(a && a.fromId === ME && tally(a).yes.length && tally(a).yes.length === tally(a).total));
 
     if (showReady) {
@@ -820,8 +832,10 @@
 
   $('readyBtn').onclick = e => {
     const el = e.currentTarget;
+    const a = activeAsk();
+    if (!a || a.fromId !== ME) { toast('Solo chi ha chiesto il caffè può dire Pronto'); return; }
     guard(async () => {
-      await publish({ type: 'ready' });
+      await publish({ type: 'ready', askId: a.askId });
       publishPush('☕ Il caffè è pronto!', `Te lo dice ${store.name}`);
       toast('Avvisati tutti: il caffè è pronto ✅');
       confetti(); bump('pop');
