@@ -449,7 +449,36 @@
     });
     if (!r.ok) throw new Error('publish ' + r.status);
   }
-  function publishPush(title, message) {
+  // ---------- notifiche push vere (Cloudflare Worker) ----------
+  const PUSH_URL = '';  // indirizzo del Worker, es. https://caffe-push.<account>.workers.dev
+  const VAPID_PUBLIC = 'BBUhys7YtALf1C4eGdnZ_m7893Hl1m12FKVJymwIgU1xraNcOvYxdZhtlloNKHQXQYV_j84n7qil3BsnDS7fkEM';
+  let pushOn = false;
+  const u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+  async function enablePush() {
+    if (!PUSH_URL || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription()
+        || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID_PUBLIC) });
+      const mark = GROUP + '|' + sub.endpoint;
+      const last = JSON.parse(localStorage.getItem('caffe.pushSent') || '{}');
+      if (last.mark !== mark || Date.now() - (last.at || 0) > 7 * 86400000) {
+        const r = await fetch(PUSH_URL + '/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ group: GROUP, id: ME, sub: sub.toJSON() }) });
+        if (!r.ok) throw new Error('subscribe ' + r.status);
+        localStorage.setItem('caffe.pushSent', JSON.stringify({ mark, at: Date.now() }));
+      }
+      pushOn = true;
+    } catch (e) { console.warn('Push non disponibile', e); }
+  }
+  function sendWebPush(title, body, tag, to) {
+    if (!PUSH_URL) return;
+    fetch(PUSH_URL + '/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ group: GROUP, from: ME, to, title, body, tag }) }).catch(() => {});
+  }
+
+  function publishPush(title, message, tag) {
+    sendWebPush(title, message, tag);
     fetch(SERVER + '/', {
       method: 'POST',
       body: JSON.stringify({ topic: PUSH_TOPIC, title, message, tags: ['coffee'], click: location.href }),
@@ -485,13 +514,13 @@
         // una sola richiesta alla volta: se ce n'è già una aperta, questa si ignora
         if ([...asks.values()].some(x => !x.cancelled && !x.done && ts - x.ts < ASK_TTL)) break;
         asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, drink: drinkOf(p), cancelled: false, replies: new Map() });
-        if (live && !mine) { const D = DRINKS[drinkOf(p)]; notify(`${D.emoji} ${p.name}: ${D.q}`, 'Tocca per rispondere sì o no', 'ask'); bump('wiggle'); }
+        if (live && !mine) { const D = DRINKS[drinkOf(p)]; notify(`${D.emoji} ${p.name}: ${D.q}`, 'Tocca per rispondere sì o no', 'ask-' + p.askId); bump('wiggle'); }
         break;
       case 'cancel': {
         const a = asks.get(p.askId);
         if (!a || a.fromId !== p.fromId) break;
         a.cancelled = true;
-        if (live && !mine) notify(`🚫 ${p.name} ha annullato ${DRINKS[a.drink].the}`, `Niente ${DRINKS[a.drink].plural} per ora`, 'ask');
+        if (live && !mine) notify(`🚫 ${p.name} ha annullato ${DRINKS[a.drink].the}`, `Niente ${DRINKS[a.drink].plural} per ora`, 'ask-' + a.askId);
         break;
       }
       case 'reply': {
@@ -504,7 +533,7 @@
         if (live && a.fromId === ME && !mine) {
           const r = tally(a);
           const msg = r.total && r.yes.length === r.total ? 'Confermato da tutti! ✅' : `${r.yes.length} su ${r.total} · sì: ${r.yes.map(y => y.name).join(', ') || 'nessuno'}`;
-          notify(`${p.name} ${p.answer === 'yes' ? 'dice sì 👍' : 'passa 👎'}`, msg, 'reply');
+          notify(`${p.name} ${p.answer === 'yes' ? 'dice sì 👍' : 'passa 👎'}`, msg, 'reply-' + a.askId);
           bump('pop');
         }
         break;
@@ -516,7 +545,7 @@
         a.done = true;
         lastReady = { name: p.name, fromId: p.fromId, ts, drink: a.drink };
         stat(p.fromId).ready++;
-        if (live && !mine) { const D = DRINKS[a.drink]; notify(`${D.emoji} ${D.ready}`, `Te lo dice ${p.name}`, 'ready'); confetti(a.drink); bump('pop'); }
+        if (live && !mine) { const D = DRINKS[a.drink]; notify(`${D.emoji} ${D.ready}`, `Te lo dice ${p.name}`, 'ready-' + a.askId); confetti(a.drink); bump('pop'); }
         break;
       }
     }
@@ -789,7 +818,7 @@
     if (navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate([120, 60, 120]);
     if (!document.hidden) toast(title);
     if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
-    const opts = { body, tag, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: location.href } };
+    const opts = { body, tag, renotify: !pushOn, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: location.href } };
     try {
       const reg = await navigator.serviceWorker?.ready;
       if (reg) return reg.showNotification(title, opts);
@@ -799,6 +828,7 @@
   async function askPermission() {
     if (!('Notification' in window) || Notification.permission !== 'default') return;
     try { await Notification.requestPermission(); } catch {}
+    enablePush();
     renderNotifCard();
   }
   function renderNotifCard() {
@@ -1009,6 +1039,7 @@
   function reply(a, answer, el) {
     guard(async () => {
       await publish({ type: 'reply', askId: a.askId, answer });
+      sendWebPush(`${store.name} ${answer === 'yes' ? 'dice sì 👍' : 'passa 👎'}`, `Risposta alla tua richiesta: ${DRINKS[a.drink].q}`, 'reply-' + a.askId, a.fromId);
     });
   }
 
@@ -1017,7 +1048,7 @@
     if (!a || a.fromId !== ME) return;
     guard(async () => {
       await publish({ type: 'cancel', askId: a.askId });
-      publishPush(`🚫 ${store.name} ha annullato ${DRINKS[a.drink].the}`, `Niente ${DRINKS[a.drink].plural} per ora`);
+      publishPush(`🚫 ${store.name} ha annullato ${DRINKS[a.drink].the}`, `Niente ${DRINKS[a.drink].plural} per ora`, 'ask-' + a.askId);
       toast('Richiesta annullata');
     });
   }
@@ -1028,7 +1059,7 @@
     const askId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const D = DRINKS[store.drink];
     await publish({ type: 'ask', askId, drink: store.drink });
-    publishPush(`${D.emoji} ${store.name}: ${D.q}`, 'Apri l\'app per rispondere sì o no');
+    publishPush(`${D.emoji} ${store.name}: ${D.q}`, 'Apri l\'app per rispondere sì o no', 'ask-' + askId);
     toast(`Richiesta inviata a tutti ${D.emoji}`);
     bump('pop');
   });
@@ -1041,7 +1072,7 @@
     guard(async () => {
       await publish({ type: 'ready', askId: a.askId });
       recordRound(a).catch(e => console.warn('Storico non salvato', e));
-      publishPush(`${D.emoji} ${D.ready}`, `Te lo dice ${store.name}`);
+      publishPush(`${D.emoji} ${D.ready}`, `Te lo dice ${store.name}`, 'ready-' + a.askId);
       toast(`Avvisati tutti: ${D.ready.toLowerCase()} ✅`);
       confetti(a.drink); bump('pop');
     });
@@ -1096,7 +1127,7 @@
   };
 
   // ---------- avvio ----------
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(enablePush).catch(() => {});
 
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;

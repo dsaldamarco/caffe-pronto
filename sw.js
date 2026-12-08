@@ -1,5 +1,5 @@
 // Service worker: rende l'app installabile e gestisce il tocco sulle notifiche.
-const CACHE = 'caffe-v11';
+const CACHE = 'caffe-v12';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -20,6 +20,15 @@ self.addEventListener('fetch', e => {
       .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
+});
+// Notifiche push vere: arrivano anche ad app chiusa.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Caffè?', {
+    body: d.body || '', tag: d.tag || 'caffe', renotify: true,
+    icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './' },
+  }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
