@@ -2,7 +2,7 @@
 
 Webapp per il telefono con due tasti:
 
-- **☕ Caffè?** – chiede a tutto il gruppo se vuole un caffè. Gli altri ricevono una notifica e rispondono 👍 Sì / 👎 No. Tu vedi in tempo reale "2 su 3" con i nomi di chi ha accettato e, quando dicono tutti sì, **Confermato ✅**.
+- **☕ Caffè?** – chiede a tutto il gruppo se vuole un caffè. Una richiesta alla volta: finché ce n'è una aperta il tasto è bloccato. Gli altri ricevono una notifica e rispondono 👍 Sì / 👎 No. Tu vedi in tempo reale "2 su 3" con i nomi di chi ha accettato e, quando dicono tutti sì, **Confermato ✅**.
 - **✅ Pronto** – avvisa tutti che il caffè è pronto. Solo chi ha chiesto il caffè può premerlo.
 - **✖ Annulla richiesta** – chi ha chiesto può ritirare la richiesta; gli altri vengono avvisati.
 

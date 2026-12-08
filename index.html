@@ -133,8 +133,8 @@
   .btn-ask   { background: linear-gradient(180deg, #ffc98a, var(--crema)); color: #4a2508; box-shadow: 0 7px 0 var(--crema-dark), 0 12px 20px #0006; }
   .btn-ask:active:not(:disabled)   { box-shadow: 0 1px 0 var(--crema-dark), 0 3px 8px #0006; }
   .btn-ready { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 7px 0 var(--ok-dark), 0 12px 20px #0006; }
-  .btn-ready:disabled { flex-direction: column; gap: 0; }
-  .btn-ready small { font-size: 14px; font-weight: 600; opacity: .8; display: block; }
+  .btn-ready:disabled, .btn-ask:disabled { flex-direction: column; gap: 0; }
+  .btn-ready small, .btn-ask small { font-size: 14px; font-weight: 600; opacity: .8; display: block; }
   .btn-ready:active:not(:disabled) { box-shadow: 0 1px 0 var(--ok-dark), 0 3px 8px #0006; }
   .btn-sm { min-height: 60px; padding: 10px; font-size: 21px; border-radius: 20px; }
   .btn-yes { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 6px 0 var(--ok-dark); }
@@ -416,6 +416,8 @@
         mergeDigest(p.days);
         break;
       case 'ask':
+        // una sola richiesta alla volta: se ce n'è già una aperta, questa si ignora
+        if ([...asks.values()].some(x => !x.cancelled && !x.done && ts - x.ts < ASK_TTL)) break;
         asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, cancelled: false, replies: new Map() });
         if (live && !mine) { notify(`☕ ${p.name}: Caffè?`, 'Tocca per rispondere sì o no', 'ask'); bump('wiggle'); }
         break;
@@ -508,7 +510,7 @@
     const days = {}, cups = [];
     const addDay = (t, i, n = 1) => { const k = dayKey(new Date(t)); (days[k] ||= [0, 0])[i] += n; };
     for (const [t, type, askId, fromId, name, answer] of evs) {
-      if (type === 'ask') asksH.set(askId, { t, fromId, name, cancelled: false, replies: new Map() });
+      if (type === 'ask') { if (![...asksH.values()].some(x => !x.cancelled && !x.done && t - x.t < ASK_TTL)) asksH.set(askId, { t, fromId, name, cancelled: false, replies: new Map() }); }
       else if (type === 'cancel') { const a = asksH.get(askId); if (a && a.fromId === fromId) a.cancelled = true; }
       else if (type === 'reply') { const a = asksH.get(askId); if (a) a.replies.set(fromId, { name, answer }); }
       else if (type === 'ready') { const a = asksH.get(askId); if (a && a.fromId === fromId && !a.cancelled && !a.done) { a.done = true; addDay(t, 1); } }
@@ -735,10 +737,10 @@
     stage.classList.toggle('hot', !!showReady);
     if (!(a && a.fromId !== ME && !a.replies.get(ME))) stage.classList.remove('wiggle');
 
-    $('askBtn').disabled = !!(a && a.fromId === ME);
-    $('askBtn').innerHTML = a && a.fromId === ME
-      ? '<span class="emoji">⏳</span> In attesa…'
-      : '<span class="emoji">☕</span> Caffè?';
+    $('askBtn').disabled = !!a;
+    $('askBtn').innerHTML = !a ? '<span class="emoji">☕</span> Caffè?'
+      : a.fromId === ME ? '<span class="emoji">⏳</span> In attesa…'
+      : `<span>🔒 Caffè?</span><small>c'è già la richiesta di ${esc(a.name)}</small>`;
     const canReady = !!(a && a.fromId === ME);
     $('readyBtn').disabled = !canReady;
     $('readyBtn').innerHTML = canReady
@@ -823,6 +825,8 @@
   }
 
   $('askBtn').onclick = e => guard(async () => {
+    const open = activeAsk();
+    if (open) { toast(`C'è già una richiesta di ${open.fromId === ME ? 'te' : open.name}`); return; }
     const askId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await publish({ type: 'ask', askId });
     publishPush(`☕ ${store.name}: Caffè?`, 'Apri l\'app per rispondere sì o no');
