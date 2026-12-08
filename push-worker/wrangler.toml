@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 # Creato con: npx wrangler kv namespace create SUBS
 [[kv_namespaces]]
 binding = "SUBS"
-id = "DA_IMPOSTARE"
+id = "166d1f66a54d40ea8d142196218751ee"

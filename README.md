@@ -49,3 +49,8 @@ Chi la tiene aperta vede la barra "✨ C'è una nuova versione · Aggiorna", e d
 Per pubblicare una nuova versione: cambia `APP_VERSION` in `index.html`, metti lo stesso valore e l'elenco delle novità in `version.json`.
 
 Unica eccezione su iPhone: icona e nome della schermata Home vengono copiati al momento dell'installazione; per vedere una nuova icona bisogna togliere l'app e aggiungerla di nuovo.
+
+## Notifiche push
+
+Il server delle notifiche è un Cloudflare Worker gratuito (cartella [`push-worker/`](push-worker/worker.js)): conserva le iscrizioni dei telefoni in Workers KV e invia notifiche Web Push cifrate, che arrivano anche ad app chiusa.
+Pubblicazione: `cd push-worker && npx wrangler deploy`. Le chiavi VAPID sono segreti del Worker (`VAPID_PUBLIC`, `VAPID_PRIVATE`); la chiave pubblica è anche in `index.html`.

@@ -450,7 +450,7 @@
     if (!r.ok) throw new Error('publish ' + r.status);
   }
   // ---------- notifiche push vere (Cloudflare Worker) ----------
-  const PUSH_URL = '';  // indirizzo del Worker, es. https://caffe-push.<account>.workers.dev
+  const PUSH_URL = 'https://caffe-push.dario-saldamarco.workers.dev'; // server delle notifiche (push-worker/)
   const VAPID_PUBLIC = 'BBUhys7YtALf1C4eGdnZ_m7893Hl1m12FKVJymwIgU1xraNcOvYxdZhtlloNKHQXQYV_j84n7qil3BsnDS7fkEM';
   let pushOn = false;
   const u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -1132,7 +1132,7 @@
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
   // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
-  const APP_VERSION = '2026.12.08-3';
+  const APP_VERSION = '2026.12.08-4';
   const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   async function checkUpdate() {
     try {

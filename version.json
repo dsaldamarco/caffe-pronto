@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.08-3",
+  "version": "2026.12.08-4",
   "notes": [
-    "Scegli il tuo avatar 🦊: tocca il tuo nome in alto",
-    "Conto alla rovescia: \"Pronto tra circa 5 minuti\" con la barra che scende",
-    "Quando è davvero pronto, chi ha chiesto preme Pronto!"
+    "🔔 Notifiche vere: arrivano anche ad app chiusa",
+    "Su iPhone: usa l'app dalla schermata Home e tocca \"Attiva\" sulle notifiche",
+    "Se le avevi già attivate, riapri l'app una volta per collegarti"
   ]
 }
