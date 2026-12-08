@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c120c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caffè?">
+<title>Caffè?</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #1c120c;
+    --card: #2a1c14;
+    --line: #3d2a1e;
+    --text: #f6ece3;
+    --muted: #b9a594;
+    --crema: #e7b07a;
+    --ok: #7fd18b;
+    --no: #ef8a7a;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(120% 70% at 50% 0%, #3a2416 0%, var(--bg) 60%);
+    color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  main {
+    width: 100%; max-width: 460px; min-height: 100%;
+    padding: 20px 18px 28px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .chip {
+    font-size: 13px; color: var(--muted); background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #777; }
+  .dot.on { background: var(--ok); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 22px; }
+  .card p { margin: 0; color: var(--muted); }
+  .status { min-height: 120px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .big { font-size: 40px; font-weight: 800; line-height: 1.1; }
+  .big.ok { color: var(--ok); }
+  .progress { height: 10px; background: #1a100a; border-radius: 99px; overflow: hidden; }
+  .progress > i { display: block; height: 100%; width: 0; background: var(--crema); transition: width .3s; border-radius: 99px; }
+  .people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .person { font-size: 14px; padding: 5px 10px; border-radius: 999px; background: #1a100a; color: var(--muted); }
+  .person.yes { color: #10230f; background: var(--ok); }
+  .person.no { color: #2b0e09; background: var(--no); }
+
+  .answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+
+  .actions { margin-top: auto; display: grid; gap: 14px; }
+  button { font: inherit; border: 0; cursor: pointer; color: inherit; }
+  .btn {
+    border-radius: var(--radius); padding: 22px 16px; font-size: 26px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    transition: transform .08s, filter .2s;
+    min-height: 96px;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { filter: grayscale(.7) brightness(.7); cursor: default; }
+  .btn-ask { background: var(--crema); color: #2a1408; }
+  .btn-ready { background: #f6ece3; color: #2a1408; }
+  .btn-sm { min-height: 56px; padding: 12px; font-size: 18px; border-radius: 16px; }
+  .btn-yes { background: var(--ok); color: #10230f; }
+  .btn-no { background: #4a3125; color: var(--text); }
+  .link { background: none; color: var(--muted); text-decoration: underline; font-size: 14px; padding: 4px; }
+
+  .ready-banner { background: var(--ok); color: #10230f; border-color: transparent; }
+  .ready-banner p { color: #1f3b1d; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(140%);
+    background: #f6ece3; color: #2a1408; font-weight: 700;
+    padding: 14px 18px; border-radius: 16px; box-shadow: 0 10px 30px #0008;
+    transition: transform .25s; max-width: 90vw; text-align: center; z-index: 10;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  dialog {
+    background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px; width: min(92vw, 420px);
+  }
+  dialog::backdrop { background: #000a; }
+  dialog h3 { margin: 0 0 8px; font-size: 22px; }
+  dialog p { color: var(--muted); margin: 0 0 14px; }
+  input {
+    width: 100%; font: inherit; font-size: 18px; padding: 14px; border-radius: 14px;
+    border: 1px solid var(--line); background: #1a100a; color: var(--text); outline: none;
+  }
+  input:focus { border-color: var(--crema); }
+  .row { display: flex; gap: 10px; margin-top: 14px; }
+  .row > * { flex: 1; }
+  .small { font-size: 13px; color: var(--muted); }
+  code { background: #1a100a; padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>☕ Caffè?</h1>
+    <button class="chip" id="meChip" title="Cambia nome"><span class="dot" id="conn"></span><span id="meName">—</span></button>
+  </header>
+
+  <!-- Notifiche non attive -->
+  <div class="card hidden" id="notifCard">
+    <h2>Attiva le notifiche</h2>
+    <p>Così ti arriva l'avviso quando qualcuno chiede un caffè o quando è pronto.</p>
+    <div class="row"><button class="btn btn-sm btn-yes" id="notifBtn">Attiva</button></div>
+    <p class="small hidden" id="iosHint" style="margin-top:10px">Su iPhone: tocca Condividi → <b>Aggiungi alla schermata Home</b>, poi apri l'app da lì e attiva le notifiche.</p>
+  </div>
+
+  <!-- Caffè pronto -->
+  <div class="card ready-banner hidden" id="readyCard">
+    <h2>☕ Il caffè è pronto!</h2>
+    <p id="readyInfo"></p>
+  </div>
+
+  <!-- Stato richiesta -->
+  <div class="card status" id="statusCard">
+    <div id="statusBody"><p>Nessuno ha ancora chiesto un caffè.</p></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-ask" id="askBtn">☕ Caffè?</button>
+    <button class="btn btn-ready" id="readyBtn">✅ Pronto</button>
+    <button class="link" id="moreBtn">Invita colleghi · notifiche ad app chiusa</button>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<dialog id="nameDlg">
+  <form method="dialog" id="nameForm">
+    <h3>Come ti chiami?</h3>
+    <p>Gli altri vedranno questo nome quando chiedi o rispondi.</p>
+    <input id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Es. Dario" required>
+    <div class="row"><button class="btn btn-sm btn-ask" value="ok">Salva</button></div>
+  </form>
+</dialog>
+
+<dialog id="moreDlg">
+  <h3>Invita e ricevi notifiche</h3>
+  <p>Chi apre questo link entra nel tuo gruppo:</p>
+  <p><code id="shareUrl"></code></p>
+  <div class="row"><button class="btn btn-sm btn-ask" id="shareBtn">Condividi link</button></div>
+  <p style="margin-top:18px">Le notifiche arrivano mentre l'app è aperta o in background. Per riceverle anche <b>ad app chiusa</b>, installa l'app gratuita <b>ntfy</b> e iscriviti al canale:</p>
+  <p><code id="pushTopic"></code></p>
+  <div class="row">
+    <a class="btn btn-sm btn-no" id="ntfyApp" style="text-decoration:none">Apri in ntfy</a>
+    <a class="btn btn-sm btn-no" id="ntfyWeb" target="_blank" rel="noopener" style="text-decoration:none">ntfy web</a>
+  </div>
+  <div class="row"><button class="btn btn-sm btn-no" onclick="this.closest('dialog').close()">Chiudi</button></div>
+</dialog>
+
+<script>
+(() => {
+  const SERVER = 'https://ntfy.sh';
+  const DEFAULT_GROUP = 'caffe-d3296ec1157bcb14';
+  const params = new URLSearchParams(location.search);
+  const GROUP = (params.get('g') || DEFAULT_GROUP).replace(/[^\w-]/g, '').slice(0, 64) || DEFAULT_GROUP;
+  const PUSH_TOPIC = GROUP + '-push';
+  const ASK_TTL = 30 * 60 * 1000;      // una richiesta vale 30 minuti
+  const MEMBER_TTL = 12 * 3600 * 1000; // membri attivi nelle ultime 12 ore
+  const START = Date.now();
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get id() {
+      let v = localStorage.getItem('caffe.id');
+      if (!v) { v = Math.random().toString(36).slice(2, 10); localStorage.setItem('caffe.id', v); }
+      return v;
+    },
+    get name() { return localStorage.getItem('caffe.name') || ''; },
+    set name(v) { localStorage.setItem('caffe.name', v); },
+  };
+  const ME = store.id;
+
+  // ---------- stato ----------
+  const members = new Map();   // id -> {name, last}
+  const asks = new Map();      // askId -> {askId, fromId, name, ts, replies: Map id -> {name, answer}}
+  let lastReady = null;        // {name, fromId, ts}
+  const seen = new Set();
+
+  const activeAsk = () => {
+    let best = null;
+    for (const a of asks.values()) if (!best || a.ts > best.ts) best = a;
+    if (!best || Date.now() - best.ts > ASK_TTL) return null;
+    if (lastReady && lastReady.ts > best.ts) return null; // dopo "pronto" la richiesta è chiusa
+    return best;
+  };
+  const otherMembers = excludeId => [...members.entries()]
+    .filter(([id, m]) => id !== excludeId && Date.now() - m.last < MEMBER_TTL)
+    .map(([id, m]) => ({ id, ...m }));
+
+  // ---------- rete ----------
+  async function publish(payload) {
+    payload = { ...payload, fromId: ME, name: store.name };
+    await fetch(SERVER + '/', {
+      method: 'POST',
+      body: JSON.stringify({ topic: GROUP, message: JSON.stringify(payload) }),
+    });
+  }
+  function publishPush(title, message) {
+    fetch(SERVER + '/', {
+      method: 'POST',
+      body: JSON.stringify({ topic: PUSH_TOPIC, title, message, tags: ['coffee'], click: location.href }),
+    }).catch(() => {});
+  }
+
+  function connect() {
+    const es = new EventSource(`${SERVER}/${GROUP}/sse?since=12h`);
+    es.onopen = () => $('conn').classList.add('on');
+    es.onerror = () => $('conn').classList.remove('on');
+    es.onmessage = e => {
+      let ev; try { ev = JSON.parse(e.data); } catch { return; }
+      if (ev.event !== 'message' || seen.has(ev.id)) return;
+      seen.add(ev.id);
+      let p; try { p = JSON.parse(ev.message); } catch { return; }
+      handle(p, ev.time * 1000);
+    };
+  }
+
+  function handle(p, ts) {
+    if (!p || !p.fromId) return;
+    const live = ts > START - 3000; // i messaggi vecchi (storico) non fanno notifiche
+    const mine = p.fromId === ME;
+    const prev = members.get(p.fromId);
+    members.set(p.fromId, { name: p.name || prev?.name || '?', last: Math.max(ts, prev?.last || 0) });
+
+    switch (p.type) {
+      case 'ask':
+        asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, replies: new Map() });
+        if (live && !mine) notify(`☕ ${p.name}: Caffè?`, 'Tocca per rispondere sì o no', 'ask');
+        break;
+      case 'reply': {
+        const a = asks.get(p.askId);
+        if (!a) break;
+        a.replies.set(p.fromId, { name: p.name, answer: p.answer });
+        if (live && a.fromId === ME && !mine) {
+          const r = tally(a);
+          const msg = r.total && r.yes === r.total ? 'Confermato da tutti! ✅' : `${r.yes} su ${r.total} hanno detto sì`;
+          notify(`${p.name} ${p.answer === 'yes' ? 'dice sì 👍' : 'passa 👎'}`, msg, 'reply');
+        }
+        break;
+      }
+      case 'ready':
+        lastReady = { name: p.name, fromId: p.fromId, ts };
+        if (live && !mine) notify('☕ Il caffè è pronto!', `Te lo dice ${p.name}`, 'ready');
+        break;
+    }
+    render();
+  }
+
+  function tally(a) {
+    const others = otherMembers(a.fromId);
+    // chi ha risposto conta comunque, anche se non era nell'elenco membri
+    const ids = new Set([...others.map(o => o.id), ...a.replies.keys()]);
+    ids.delete(a.fromId);
+    let yes = 0;
+    for (const r of a.replies.values()) if (r.answer === 'yes') yes++;
+    return { yes, total: ids.size, ids: [...ids] };
+  }
+
+  // ---------- notifiche ----------
+  async function notify(title, body, tag) {
+    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    if (!document.hidden) toast(title + ' — ' + body);
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden) return;
+    const opts = { body, tag, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: location.href } };
+    try {
+      const reg = await navigator.serviceWorker?.ready;
+      if (reg) return reg.showNotification(title, opts);
+    } catch {}
+    try { new Notification(title, opts); } catch {}
+  }
+  async function askPermission() {
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    try { await Notification.requestPermission(); } catch {}
+    renderNotifCard();
+  }
+  function renderNotifCard() {
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const supported = 'Notification' in window;
+    const show = (supported && Notification.permission === 'default') || (isIOS && !standalone && !supported);
+    $('notifCard').classList.toggle('hidden', !show);
+    $('notifBtn').classList.toggle('hidden', !supported);
+    $('iosHint').classList.toggle('hidden', !(isIOS && !standalone));
+  }
+
+  let toastTimer;
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ---------- UI ----------
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hhmm = ts => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+  function render() {
+    $('meName').textContent = store.name || 'Il tuo nome';
+
+    const showReady = lastReady && Date.now() - lastReady.ts < ASK_TTL;
+    $('readyCard').classList.toggle('hidden', !showReady);
+    if (showReady) $('readyInfo').textContent = `Da ${lastReady.fromId === ME ? 'te' : lastReady.name} alle ${hhmm(lastReady.ts)}`;
+
+    const a = activeAsk();
+    const body = $('statusBody');
+    if (!a) {
+      const n = otherMembers(ME).length;
+      body.innerHTML = `<p>Nessuna richiesta in corso.</p><p class="small">${n ? `${n + 1} persone nel gruppo oggi` : 'Invita i colleghi con il link qui sotto.'}</p>`;
+      return;
+    }
+    const r = tally(a);
+    if (a.fromId === ME) {
+      const allYes = r.total > 0 && r.yes === r.total;
+      const pct = r.total ? Math.round(r.yes / r.total * 100) : 0;
+      const chips = r.ids.map(id => {
+        const rep = a.replies.get(id);
+        const name = rep?.name || members.get(id)?.name || '?';
+        const cls = rep ? (rep.answer === 'yes' ? 'yes' : 'no') : '';
+        const mark = rep ? (rep.answer === 'yes' ? '✓' : '✗') : '…';
+        return `<span class="person ${cls}">${mark} ${esc(name)}</span>`;
+      }).join('');
+      body.innerHTML = `
+        <p>Hai chiesto un caffè alle ${hhmm(a.ts)}</p>
+        <div class="big ${allYes ? 'ok' : ''}">${allYes ? 'Confermato ✅' : r.total ? `${r.yes} su ${r.total}` : 'In attesa…'}</div>
+        ${r.total ? `<div class="progress"><i style="width:${pct}%"></i></div>` : '<p class="small">Ancora nessun collega nel gruppo: condividi il link.</p>'}
+        <div class="people">${chips}</div>`;
+    } else {
+      const mineRep = a.replies.get(ME);
+      body.innerHTML = `
+        <p>${hhmm(a.ts)}</p>
+        <h2>${esc(a.name)} chiede: Caffè?</h2>
+        <p class="small">${r.yes} su ${r.total} hanno detto sì</p>
+        <div class="answer">
+          <button class="btn btn-sm btn-yes" data-ans="yes" ${mineRep?.answer === 'yes' ? 'disabled' : ''}>👍 Sì</button>
+          <button class="btn btn-sm btn-no" data-ans="no" ${mineRep?.answer === 'no' ? 'disabled' : ''}>👎 No</button>
+        </div>
+        ${mineRep ? `<p class="small">Hai risposto ${mineRep.answer === 'yes' ? 'sì' : 'no'}. Puoi cambiare idea.</p>` : ''}`;
+      body.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => reply(a.askId, b.dataset.ans));
+    }
+  }
+
+  async function guard(fn) {
+    if (!store.name) { await askName(); if (!store.name) return; }
+    askPermission();
+    try { await fn(); } catch { toast('Connessione assente, riprova'); }
+  }
+
+  function reply(askId, answer) {
+    guard(() => publish({ type: 'reply', askId, answer }));
+  }
+
+  $('askBtn').onclick = () => guard(async () => {
+    const askId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await publish({ type: 'ask', askId });
+    publishPush(`☕ ${store.name}: Caffè?`, 'Apri l\'app per rispondere sì o no');
+    toast('Richiesta inviata a tutti ☕');
+  });
+
+  $('readyBtn').onclick = () => guard(async () => {
+    await publish({ type: 'ready' });
+    publishPush('☕ Il caffè è pronto!', `Te lo dice ${store.name}`);
+    toast('Avvisati tutti: il caffè è pronto ✅');
+  });
+
+  $('notifBtn').onclick = askPermission;
+  $('meChip').onclick = () => askName();
+
+  function askName() {
+    return new Promise(resolve => {
+      const dlg = $('nameDlg');
+      $('nameInput').value = store.name;
+      dlg.showModal();
+      dlg.addEventListener('close', () => {
+        const v = $('nameInput').value.trim();
+        if (v) { store.name = v; publish({ type: 'hello' }).catch(() => {}); }
+        render(); resolve();
+      }, { once: true });
+    });
+  }
+
+  // invito / ntfy
+  const shareUrl = location.origin + location.pathname + (GROUP === DEFAULT_GROUP ? '' : '?g=' + GROUP);
+  $('shareUrl').textContent = shareUrl;
+  $('pushTopic').textContent = PUSH_TOPIC;
+  $('ntfyApp').href = `ntfy://ntfy.sh/${PUSH_TOPIC}`;
+  $('ntfyWeb').href = `${SERVER}/${PUSH_TOPIC}`;
+  $('moreBtn').onclick = () => $('moreDlg').showModal();
+  $('shareBtn').onclick = async () => {
+    const data = { title: 'Caffè?', text: 'Unisciti al gruppo del caffè ☕', url: shareUrl };
+    if (navigator.share) { try { await navigator.share(data); } catch {} }
+    else { await navigator.clipboard?.writeText(shareUrl); toast('Link copiato'); }
+  };
+
+  // ---------- avvio ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  renderNotifCard();
+  render();
+  connect();
+  const hello = () => store.name && publish({ type: 'hello' }).catch(() => {});
+  hello();
+  setInterval(hello, 30 * 60 * 1000);
+  setInterval(render, 30 * 1000);
+  if (!store.name) setTimeout(askName, 300);
+})();
+</script>
+</body>
+</html>

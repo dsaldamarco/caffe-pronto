@@ -1,0 +1,30 @@
+# ☕ Caffè?
+
+Webapp per il telefono con due tasti:
+
+- **☕ Caffè?** – chiede a tutto il gruppo se vuole un caffè. Gli altri ricevono una notifica e rispondono 👍 Sì / 👎 No. Tu vedi in tempo reale "2 su 3" e, quando dicono tutti sì, **Confermato ✅**.
+- **✅ Pronto** – avvisa tutti che il caffè è pronto.
+
+👉 **App:** https://dsaldamarco.github.io/caffe-pronto/
+
+## Come si usa
+
+1. Apri il link dal telefono e scrivi il tuo nome.
+2. Installala: *Android/Chrome* → menu ⋮ → **Installa app**; *iPhone/Safari* → Condividi → **Aggiungi alla schermata Home** (su iPhone le notifiche funzionano solo dall'app installata).
+3. Tocca **Attiva** per le notifiche.
+4. Condividi lo stesso link con i colleghi: chi lo apre entra nel gruppo.
+
+Per un gruppo separato aggiungi `?g=nome-gruppo` al link (es. `…/caffe-pronto/?g=ufficio-2`).
+
+## Notifiche ad app chiusa
+
+L'app non ha un server proprio: usa [ntfy.sh](https://ntfy.sh) (gratuito, senza account) per scambiare i messaggi in tempo reale. Le notifiche arrivano finché l'app è aperta o in background.
+Per riceverle anche con l'app **chiusa**, installa l'app **ntfy** (Android / iOS) e iscriviti al canale indicato nell'app sotto *"Invita colleghi · notifiche ad app chiusa"*.
+
+## Note
+
+- I messaggi restano su ntfy.sh per 12 ore; una richiesta di caffè vale 30 minuti o finché qualcuno preme *Pronto*.
+- Il "gruppo" è chi ha aperto l'app nelle ultime 12 ore.
+- Il nome del canale fa da "password": chi lo conosce può leggere e scrivere. Non usarlo per cose riservate.
+
+File: `index.html` (tutta l'app), `sw.js` (service worker), `manifest.webmanifest`, icone.
