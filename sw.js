@@ -1,5 +1,5 @@
 // Service worker: rende l'app installabile e gestisce il tocco sulle notifiche.
-const CACHE = 'caffe-v5';
+const CACHE = 'caffe-v6';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

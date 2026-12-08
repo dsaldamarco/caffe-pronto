@@ -9,7 +9,12 @@ Webapp per il telefono con due tasti:
 La tazza si riempie man mano che arrivano i sì e c'è la classifica di oggi.
 
 **📊 Statistiche**: tazze per giorno (ultimi 14), per settimana (ultime 12) e per mese (ultimi 12), con confronto col periodo prima, media, numero di "Pronto!", chi beve più caffè e a che ora si prende.
-Una tazza = chi chiede + chi risponde sì (se la richiesta non è annullata). Lo storico è salvato su ogni telefono; una volta al giorno i telefoni si scambiano i totali per giorno, così anche chi arriva dopo vede i grafici.
+Una tazza = chi chiede + chi risponde sì (se la richiesta non è annullata). Un giro = una richiesta chiusa con "Pronto!".
+
+### Storico condiviso (Firebase)
+
+Con Firebase configurato, chi preme "Pronto!" salva il giro su Firestore (un documento per giorno in `groups/{gruppo}/days/{AAAA-MM-GG}`) e tutti vedono le stesse statistiche. Le regole di sicurezza sono in [`firestore.rules`](firestore.rules); la configurazione web va in `FIREBASE_CONFIG` dentro `index.html`.
+Senza Firebase lo storico è salvato su ogni telefono e una volta al giorno i telefoni si scambiano i totali per giorno.
 
 👉 **App:** https://dsaldamarco.github.io/caffe-pronto/
 

@@ -133,8 +133,14 @@
   .btn-ask   { background: linear-gradient(180deg, #ffc98a, var(--crema)); color: #4a2508; box-shadow: 0 7px 0 var(--crema-dark), 0 12px 20px #0006; }
   .btn-ask:active:not(:disabled)   { box-shadow: 0 1px 0 var(--crema-dark), 0 3px 8px #0006; }
   .btn-ready { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 7px 0 var(--ok-dark), 0 12px 20px #0006; }
-  .btn-ready:disabled, .btn-ask:disabled { flex-direction: column; gap: 0; }
-  .btn-ready small, .btn-ask small { font-size: 14px; font-weight: 600; opacity: .8; display: block; }
+  .stage.said-yes { border-color: var(--ok); box-shadow: 0 6px 0 #0004, 0 0 0 4px #7ee08a33, inset 0 2px 0 #ffffff10; }
+  .stage.said-no  { border-color: #ff8f7a88; box-shadow: 0 6px 0 #0004, 0 0 0 4px #ff8f7a22, inset 0 2px 0 #ffffff10; }
+  .verdict { font-size: 34px; font-weight: 700; line-height: 1.1; margin: 6px 0 2px; }
+  .verdict.yes { color: var(--ok); text-shadow: 0 3px 0 #0005; }
+  .verdict.no { color: var(--no); text-shadow: 0 3px 0 #0005; }
+  .change { margin-top: 14px; display: grid; gap: 6px; justify-items: center; }
+  .change p { margin: 0; font-size: 14px; color: var(--muted); }
+  .change .btn { width: auto; min-width: 200px; min-height: 48px; font-size: 17px; padding: 8px 18px; }
   .btn-ready:active:not(:disabled) { box-shadow: 0 1px 0 var(--ok-dark), 0 3px 8px #0006; }
   .btn-sm { min-height: 60px; padding: 10px; font-size: 21px; border-radius: 20px; }
   .btn-yes { background: linear-gradient(180deg, #a6f0ae, var(--ok)); color: #10351a; box-shadow: 0 6px 0 var(--ok-dark); }
@@ -470,13 +476,58 @@
   }
 
   // ---------- storico e statistiche ----------
-  // Ogni telefono salva gli eventi del gruppo (ntfy li tiene solo 12 ore).
-  // Una volta al giorno condivide un riassunto per giorno, così chi arriva dopo vede anche lo storico.
+  // Storico condiviso: se FIREBASE_CONFIG è impostato, chi preme "Pronto" salva il giro di caffè
+  // su Firestore (un documento per giorno) e tutti leggono le stesse statistiche.
+  // Senza Firebase si usa lo storico salvato su questo telefono (ntfy tiene i messaggi solo 12 ore).
+  const FIREBASE_CONFIG = null; // ← qui va la configurazione web di Firebase
+  const FIREBASE_VERSION = '12.0.0';
+  let fb = null, remoteCache = null;
+  async function initFirebase() {
+    if (!FIREBASE_CONFIG) return;
+    try {
+      const [app, fs] = await Promise.all([
+        import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore.js`),
+      ]);
+      fb = { fs, db: fs.getFirestore(app.initializeApp(FIREBASE_CONFIG)) };
+    } catch (e) { console.warn('Firebase non disponibile', e); }
+  }
+  async function recordRound(a) {
+    if (!fb) await initFirebase();
+    if (!fb) return;
+    const { fs, db } = fb;
+    const now = new Date();
+    const drinkers = [{ id: ME, name: store.name }, ...tally(a).yes];
+    const people = {}, names = {};
+    for (const d of drinkers) { people[d.id] = fs.increment(1); names[d.id] = d.name; }
+    await fs.setDoc(fs.doc(db, 'groups', GROUP, 'days', dayKey(now)), {
+      cups: fs.increment(drinkers.length), ready: fs.increment(1),
+      people, names, hours: { [now.getHours()]: fs.increment(drinkers.length) },
+    }, { merge: true });
+    remoteCache = null;
+  }
+  async function remoteSource() {
+    if (remoteCache && Date.now() - remoteCache.at < 30000) return remoteCache.src;
+    const { fs, db } = fb;
+    const from = new Date(); from.setMonth(from.getMonth() - 13);
+    const snap = await fs.getDocs(fs.query(fs.collection(db, 'groups', GROUP, 'days'), fs.where(fs.documentId(), '>=', dayKey(from))));
+    const src = { days: {}, people: {}, names: {}, hours: {}, shared: true };
+    snap.forEach(d => {
+      const x = d.data();
+      src.days[d.id] = [x.cups || 0, x.ready || 0];
+      src.people[d.id] = x.people || {};
+      src.hours[d.id] = x.hours || {};
+      Object.assign(src.names, x.names || {});
+    });
+    remoteCache = { at: Date.now(), src };
+    return src;
+  }
+
   const LOG_KEY = 'caffe.log.' + GROUP, DIGEST_KEY = 'caffe.digest.' + GROUP;
   const KEEP = 400 * 86400000;
   const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
   const log = load(LOG_KEY);          // id -> [t, type, askId, fromId, name, answer]
-  const digest = load(DIGEST_KEY);    // 'YYYY-MM-DD' -> [tazze, pronti]
+  const digest = load(DIGEST_KEY);    // 'YYYY-MM-DD' -> [tazze, giri]
   let saveTimer;
   const saveLog = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => {
     const cut = Date.now() - KEEP;
@@ -502,38 +553,41 @@
   const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parseDay = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 
-  // Dallo storico: tazze per giorno (chi chiede + chi dice sì, se la richiesta non è annullata),
-  // "pronto" per giorno, tazze per persona e per ora.
-  function analyze() {
+  // Storico locale: un "giro" è una richiesta chiusa con Pronto; le tazze sono chi ha chiesto + chi ha detto sì.
+  function localSource(withDigest = true) {
     const asksH = new Map();
-    const evs = Object.values(log).sort((a, b) => a[0] - b[0]);
-    const days = {}, cups = [];
-    const addDay = (t, i, n = 1) => { const k = dayKey(new Date(t)); (days[k] ||= [0, 0])[i] += n; };
-    for (const [t, type, askId, fromId, name, answer] of evs) {
-      if (type === 'ask') { if (![...asksH.values()].some(x => !x.cancelled && !x.done && t - x.t < ASK_TTL)) asksH.set(askId, { t, fromId, name, cancelled: false, replies: new Map() }); }
-      else if (type === 'cancel') { const a = asksH.get(askId); if (a && a.fromId === fromId) a.cancelled = true; }
+    const src = { days: {}, people: {}, names: {}, hours: {}, shared: false };
+    for (const [t, type, askId, fromId, name, answer] of Object.values(log).sort((a, b) => a[0] - b[0])) {
+      if (type === 'ask') {
+        if (![...asksH.values()].some(x => !x.cancelled && !x.done && t - x.t < ASK_TTL))
+          asksH.set(askId, { t, fromId, name, cancelled: false, done: false, replies: new Map() });
+      } else if (type === 'cancel') { const a = asksH.get(askId); if (a && a.fromId === fromId) a.cancelled = true; }
       else if (type === 'reply') { const a = asksH.get(askId); if (a) a.replies.set(fromId, { name, answer }); }
-      else if (type === 'ready') { const a = asksH.get(askId); if (a && a.fromId === fromId && !a.cancelled && !a.done) { a.done = true; addDay(t, 1); } }
+      else if (type === 'ready') {
+        const a = asksH.get(askId);
+        if (!a || a.fromId !== fromId || a.cancelled || a.done) continue;
+        a.done = true;
+        const drinkers = [[a.fromId, a.name], ...[...a.replies].filter(([id, r]) => r.answer === 'yes' && id !== a.fromId).map(([id, r]) => [id, r.name])];
+        const k = dayKey(new Date(t)), h = new Date(t).getHours();
+        const d = (src.days[k] ||= [0, 0]); d[0] += drinkers.length; d[1]++;
+        const pp = (src.people[k] ||= {});
+        for (const [id, nm] of drinkers) { pp[id] = (pp[id] || 0) + 1; src.names[id] = nm; }
+        const hh = (src.hours[k] ||= {}); hh[h] = (hh[h] || 0) + drinkers.length;
+      }
     }
-    for (const a of asksH.values()) {
-      if (a.cancelled) continue;
-      cups.push({ t: a.t, id: a.fromId, name: a.name });
-      for (const [id, r] of a.replies) if (r.answer === 'yes' && id !== a.fromId) cups.push({ t: a.t, id, name: r.name });
+    if (withDigest) for (const [k, v] of Object.entries(digest)) {
+      const cur = src.days[k] || [0, 0];
+      src.days[k] = [Math.max(cur[0], v[0]), Math.max(cur[1], v[1])];
     }
-    for (const c of cups) addDay(c.t, 0);
-    // unisci con i riassunti ricevuti dagli altri telefoni
-    const all = { ...days };
-    for (const [k, v] of Object.entries(digest)) {
-      const cur = all[k] || [0, 0];
-      all[k] = [Math.max(cur[0], v[0]), Math.max(cur[1], v[1])];
-    }
-    return { days: all, localDays: days, cups };
+    return src;
   }
 
+  // Senza Firebase: una volta al giorno ogni telefono condivide i totali per giorno.
   function shareDigest() {
+    if (FIREBASE_CONFIG) return;
     const last = +localStorage.getItem('caffe.digestSent.' + GROUP) || 0;
     if (Date.now() - last < 20 * 3600000) return;
-    const { localDays } = analyze();
+    const { days: localDays } = localSource(false);
     const keys = Object.keys(localDays).sort().slice(-120);
     if (!keys.length) return;
     const days = {}; for (const k of keys) days[k] = localDays[k];
@@ -566,11 +620,8 @@
     }
     return out;
   }
-  const sumDays = (days, from, to, i = 0) => {
-    let n = 0;
-    for (const [k, v] of Object.entries(days)) { const d = parseDay(k); if (d >= from && d < to) n += v[i]; }
-    return n;
-  };
+  const keysIn = (obj, from, to) => Object.keys(obj).filter(k => { const d = parseDay(k); return d >= from && d < to; });
+  const sumDays = (days, from, to, i = 0) => keysIn(days, from, to).reduce((n, k) => n + (days[k][i] || 0), 0);
 
   function chartSvg(data) {
     const W = 340, H = 170, top = 18, bottom = 22, n = data.length;
@@ -589,42 +640,56 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico tazze">${g}<line class="base" x1="0" x2="${W}" y1="${top + ih + 1}" y2="${top + ih + 1}"/></svg>`;
   }
 
-  function openStats() { renderStats(); $('statsDlg').showModal(); }
+  let statsSrc = null;
+  async function openStats() {
+    statsSrc = localSource();
+    renderStats();
+    $('statsDlg').showModal();
+    if (!FIREBASE_CONFIG) return;
+    $('statsNote').textContent = 'Carico lo storico condiviso…';
+    try {
+      if (!fb) await initFirebase();
+      statsSrc = await remoteSource();
+      renderStats();
+    } catch (e) {
+      console.warn(e);
+      $('statsNote').textContent = 'Storico condiviso non raggiungibile: mostro quello di questo telefono.';
+    }
+  }
   function renderStats() {
+    const src = statsSrc || localSource();
+    const { days } = src;
     $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === period));
-    const { days, cups } = analyze();
     const bs = buckets(period);
     const data = bs.map(b => ({ label: b.label, v: sumDays(days, b.from, b.to) }));
     const cur = data[data.length - 1].v, prev = data[data.length - 2].v;
     const names = { day: ['Oggi', 'a ieri', 'Tazze negli ultimi 14 giorni'], week: ['Questa settimana', 'alla settimana scorsa', 'Tazze nelle ultime 12 settimane'], month: ['Questo mese', 'al mese scorso', 'Tazze negli ultimi 12 mesi'] }[period];
     const from = bs[0].from, to = bs[bs.length - 1].to;
     const total = data.reduce((a, d) => a + d.v, 0);
-    const ready = sumDays(days, from, to, 1);
-    const activeDays = Object.entries(days).filter(([k, v]) => v[0] && parseDay(k) >= from && parseDay(k) < to).length;
+    const rounds = sumDays(days, from, to, 1);
+    const activeDays = keysIn(days, from, to).filter(k => days[k][0]).length;
     const diff = cur - prev;
     const tile = (v, l, d = '') => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div>${d}</div>`;
     $('tiles').innerHTML =
       tile(cur, names[0], prev || cur ? `<div class="d ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲' : diff < 0 ? '▼' : '='} ${Math.abs(diff)} rispetto ${names[1]}</div>` : '') +
       tile(total, 'Tazze nel periodo') +
       tile(activeDays ? (total / activeDays).toFixed(1).replace('.', ',') : '0', 'Media nei giorni di caffè') +
-      tile(ready, 'Volte "Pronto!"');
+      tile(rounds, 'Giri di caffè');
     $('chartTitle').textContent = names[2];
     $('chart').innerHTML = chartSvg(data);
 
-    // classifica del periodo (dallo storico di questo telefono)
-    const per = new Map();
-    for (const c of cups) if (c.t >= +from && c.t < +to) {
-      const r = per.get(c.id) || { name: c.name, n: 0 }; r.n++; r.name = c.name || r.name; per.set(c.id, r);
-    }
-    const rows = [...per.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 6);
-    const maxN = rows[0]?.[1].n || 1, medals = ['🥇', '🥈', '🥉', '4', '5', '6'];
-    $('top').innerHTML = rows.length ? rows.map(([id, r], i) => `<div class="hbar"><span>${medals[i]}</span><span class="nm">${esc(r.name)}${id === ME ? ' (tu)' : ''}</span>
-      <span class="track"><i style="width:${(r.n / maxN * 100).toFixed(0)}%"></i></span><span class="n">${r.n}</span></div>`).join('')
+    // chi beve di più nel periodo
+    const per = {};
+    for (const k of keysIn(src.people, from, to)) for (const [id, n] of Object.entries(src.people[k])) per[id] = (per[id] || 0) + n;
+    const rows = Object.entries(per).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maxN = rows[0]?.[1] || 1, medals = ['🥇', '🥈', '🥉', '4', '5', '6'];
+    $('top').innerHTML = rows.length ? rows.map(([id, n], i) => `<div class="hbar"><span>${medals[i]}</span><span class="nm">${esc(src.names[id] || nameOf(id))}${id === ME ? ' (tu)' : ''}</span>
+      <span class="track"><i style="width:${(n / maxN * 100).toFixed(0)}%"></i></span><span class="n">${n}</span></div>`).join('')
       : '<p class="stats-note" style="margin:4px">Ancora nessun dato in questo periodo.</p>';
 
     // ore del caffè (7–18)
     const hrs = new Array(24).fill(0);
-    for (const c of cups) if (c.t >= +from && c.t < +to) hrs[new Date(c.t).getHours()]++;
+    for (const k of keysIn(src.hours, from, to)) for (const [h, n] of Object.entries(src.hours[k])) hrs[+h] += n;
     const hmax = Math.max(1, ...hrs);
     let hh = '';
     for (let h = 7; h <= 18; h++) hh += `<div title="${h}:00 · ${hrs[h]} tazze" style="opacity:${hrs[h] ? (.25 + .75 * hrs[h] / hmax).toFixed(2) : .08}">${hrs[h] || ''}</div>`;
@@ -632,13 +697,17 @@
     $('hours').innerHTML = `<div class="hours">${hh}</div>`;
 
     const known = Object.keys(days).sort();
-    $('statsNote').textContent = known.length
-      ? `Dati dal ${parseDay(known[0]).toLocaleDateString('it-IT')}. Una tazza = chi chiede + chi risponde sì (richieste non annullate). Lo storico si raccoglie quando l'app è aperta almeno una volta ogni 12 ore e i telefoni del gruppo si scambiano i totali.`
-      : 'Le statistiche partono da oggi: si riempiono man mano che il gruppo usa l\'app.';
+    const how = 'Un giro = una richiesta chiusa con "Pronto!"; le tazze sono chi ha chiesto + chi ha detto sì.';
+    $('statsNote').textContent = !known.length
+      ? 'Le statistiche partono dal primo caffè con "Pronto!". ' + how
+      : src.shared
+        ? `☁️ Storico condiviso dal ${parseDay(known[0]).toLocaleDateString('it-IT')}, uguale per tutti. ${how}`
+        : `📱 Storico di questo telefono dal ${parseDay(known[0]).toLocaleDateString('it-IT')}. ${how}`;
   }
+
   // ---------- notifiche ----------
   async function notify(title, body, tag) {
-    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    if (navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate([120, 60, 120]);
     if (!document.hidden) toast(title);
     if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
     const opts = { body, tag, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: location.href } };
@@ -724,6 +793,8 @@
     $('mouth').setAttribute('d', mood === 'sad' ? 'M90 136 q10 -8 20 0' : mood === 'wow' ? 'M94 130 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0' : 'M90 132 q10 8 20 0');
   }
   function chipsHtml(r) {
+    const me = x => x.id === ME ? { ...x, name: 'Tu' } : x;
+    r = { yes: r.yes.map(me), wait: r.wait.map(me), no: r.no.map(me) };
     return r.yes.map(p => `<span class="person yes"><span class="av">${initial(p.name)}</span>${esc(p.name)}</span>`).join('')
       + r.wait.map(p => `<span class="person"><span class="av">${initial(p.name)}</span>${esc(p.name)} …</span>`).join('')
       + r.no.map(p => `<span class="person no"><span class="av">${initial(p.name)}</span>${esc(p.name)}</span>`).join('');
@@ -737,15 +808,10 @@
     stage.classList.toggle('hot', !!showReady);
     if (!(a && a.fromId !== ME && !a.replies.get(ME))) stage.classList.remove('wiggle');
 
-    $('askBtn').disabled = !!a;
-    $('askBtn').innerHTML = !a ? '<span class="emoji">☕</span> Caffè?'
-      : a.fromId === ME ? '<span class="emoji">⏳</span> In attesa…'
-      : `<span>🔒 Caffè?</span><small>c'è già la richiesta di ${esc(a.name)}</small>`;
-    const canReady = !!(a && a.fromId === ME);
-    $('readyBtn').disabled = !canReady;
-    $('readyBtn').innerHTML = canReady
-      ? '<span class="emoji">✅</span> Pronto!'
-      : `<span>🔒 Pronto!</span><small>${a ? `lo dice ${esc(a.name)}` : 'prima chiedi un caffè'}</small>`;
+    // Caffè? solo se non c'è una richiesta aperta; Pronto solo per chi ha chiesto
+    $('askBtn').classList.toggle('hidden', !!a);
+    $('readyBtn').classList.toggle('hidden', !(a && a.fromId === ME));
+    stage.classList.remove('said-yes', 'said-no');
     $('readyBtn').classList.toggle('pulse', !!(a && a.fromId === ME && tally(a).yes.length && tally(a).yes.length === tally(a).total));
 
     if (showReady) {
@@ -775,16 +841,40 @@
     } else {
       const r = tally(a);
       const mineRep = a.replies.get(ME);
-      setCup(r.total ? r.yes.length / r.total : 0, mineRep?.answer === 'no' ? 'sad' : 'happy');
-      if (!mineRep) stage.classList.add('wiggle');
-      body.innerHTML = `
-        <p class="kicker">${hhmm(a.ts)}</p>
-        <div class="headline">${esc(a.name)} chiede: Caffè?</div>
-        <p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
-        <div class="answer">
-          <button class="btn btn-sm btn-yes ${mineRep?.answer === 'yes' ? 'picked' : ''}" data-ans="yes">👍 Sì!</button>
-          <button class="btn btn-sm btn-no ${mineRep?.answer === 'no' ? 'picked' : ''}" data-ans="no">👎 No</button>
-        </div>`;
+      const others = `<p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
+        <div class="people">${chipsHtml(r)}</div>`;
+      if (!mineRep) {
+        setCup(r.total ? r.yes.length / r.total : 0, 'happy');
+        stage.classList.add('wiggle');
+        body.innerHTML = `
+          <p class="kicker">${hhmm(a.ts)}</p>
+          <div class="headline">${esc(a.name)} chiede: Caffè?</div>
+          ${others}
+          <div class="answer">
+            <button class="btn btn-sm btn-yes" data-ans="yes">👍 Sì!</button>
+            <button class="btn btn-sm btn-no" data-ans="no">👎 No</button>
+          </div>`;
+      } else if (mineRep.answer === 'yes') {
+        setCup(r.total ? r.yes.length / r.total : 0, 'wow');
+        stage.classList.add('said-yes');
+        body.innerHTML = `
+          <p class="kicker">Caffè di ${esc(a.name)} · ${hhmm(a.ts)}</p>
+          <div class="verdict yes">Ci sei! ✅</div>
+          <p class="names">Hai detto <b>sì</b>: ti avvisiamo appena è pronto.</p>
+          ${others}
+          <div class="change"><p>Hai cambiato idea?</p>
+            <button class="btn btn-sm btn-no" data-ans="no">👎 Non lo prendo più</button></div>`;
+      } else {
+        setCup(r.total ? r.yes.length / r.total : 0, 'sad');
+        stage.classList.add('said-no');
+        body.innerHTML = `
+          <p class="kicker">Caffè di ${esc(a.name)} · ${hhmm(a.ts)}</p>
+          <div class="verdict no">Hai detto no 👎</div>
+          <p class="names">Questa volta passi.</p>
+          ${others}
+          <div class="change"><p>Hai cambiato idea?</p>
+            <button class="btn btn-sm btn-yes" data-ans="yes">👍 Sì, lo prendo!</button></div>`;
+      }
       body.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => reply(a, b.dataset.ans, b));
     }
     renderBoard();
@@ -840,6 +930,7 @@
     if (!a || a.fromId !== ME) { toast('Solo chi ha chiesto il caffè può dire Pronto'); return; }
     guard(async () => {
       await publish({ type: 'ready', askId: a.askId });
+      recordRound(a).catch(e => console.warn('Storico non salvato', e));
       publishPush('☕ Il caffè è pronto!', `Te lo dice ${store.name}`);
       toast('Avvisati tutti: il caffè è pronto ✅');
       confetti(); bump('pop');
@@ -886,6 +977,7 @@
   const hello = () => store.name && publish({ type: 'hello' }).catch(() => {});
   hello();
   setTimeout(shareDigest, 8000);
+  initFirebase();
   setInterval(hello, 30 * 60 * 1000);
   setInterval(render, 30 * 1000);
   if (!store.name) setTimeout(askName, 300);

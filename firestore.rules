@@ -1,0 +1,14 @@
+rules_version = '2';
+// Regole per lo storico di "Caffè?": si possono leggere e aggiornare solo i totali per giorno
+// (groups/{gruppo}/days/{AAAA-MM-GG}) con i campi previsti. Niente cancellazioni.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /groups/{group}/days/{day} {
+      allow read: if true;
+      allow create, update: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['cups', 'ready', 'people', 'names', 'hours'])
+        && request.resource.data.cups is int && request.resource.data.ready is int;
+      allow delete: if false;
+    }
+  }
+}
