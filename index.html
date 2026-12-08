@@ -296,7 +296,7 @@
     <ol id="board"></ol>
   </section>
 
-  <button class="link" id="moreBtn">Invita colleghi · notifiche ad app chiusa</button>
+  <button class="link" id="moreBtn">Invita qualcuno · notifiche ad app chiusa</button>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -323,7 +323,7 @@
 </dialog>
 
 <dialog id="moreDlg">
-  <h3>Invita e ricevi notifiche</h3>
+  <h3>Invita qualcuno</h3>
   <p>Chi apre questo link entra nel tuo gruppo:</p>
   <p><code id="shareUrl"></code></p>
   <div class="row"><button class="btn btn-sm btn-ask" id="shareBtn">Condividi link</button></div>
@@ -346,6 +346,8 @@
   const ASK_TTL = 30 * 60 * 1000;      // una richiesta vale 30 minuti
   const MEMBER_TTL = 12 * 3600 * 1000; // membri attivi nelle ultime 12 ore
   const START = Date.now();
+  const RESET_AT = 1796762700000;      // 8/12/2026 21:45: i messaggi precedenti non contano più
+  const ONLINE_TTL = 15 * 60 * 1000;   // "online" = app aperta negli ultimi 15 minuti
 
   const $ = id => document.getElementById(id);
   const store = {
@@ -375,16 +377,19 @@
     if (best.done) return null; // dopo "pronto" la richiesta è chiusa
     return best;
   };
+  // persone online: chi ha l'app aperta (saluta ogni 10 minuti e dice "ciao" quando la chiude), più te
+  const onlineCount = () => [...members.entries()]
+    .filter(([id, m]) => id !== ME && m.online && Date.now() - m.last < ONLINE_TTL).length + 1;
   const otherMembers = excludeId => [...members.entries()]
     .filter(([id, m]) => id !== excludeId && Date.now() - m.last < MEMBER_TTL)
     .map(([id, m]) => ({ id, ...m }));
   const nameOf = id => members.get(id)?.name || '?';
 
   // ---------- rete ----------
-  async function publish(payload) {
+  async function publish(payload, keepalive = false) {
     payload = { ...payload, fromId: ME, name: store.name };
     const r = await fetch(SERVER + '/', {
-      method: 'POST',
+      method: 'POST', keepalive,
       body: JSON.stringify({ topic: GROUP, message: JSON.stringify(payload) }),
     });
     if (!r.ok) throw new Error('publish ' + r.status);
@@ -402,7 +407,7 @@
     es.onerror = () => $('conn').classList.remove('on');
     es.onmessage = e => {
       let ev; try { ev = JSON.parse(e.data); } catch { return; }
-      if (ev.event !== 'message' || seen.has(ev.id)) return;
+      if (ev.event !== 'message' || seen.has(ev.id) || ev.time * 1000 < RESET_AT) return;
       seen.add(ev.id);
       let p; try { p = JSON.parse(ev.message); } catch { return; }
       logEvent(ev.id, p, ev.time * 1000);
@@ -415,7 +420,7 @@
     const live = ts > START - 3000; // i messaggi vecchi (storico) non fanno notifiche
     const mine = p.fromId === ME;
     const prev = members.get(p.fromId);
-    members.set(p.fromId, { name: p.name || prev?.name || '?', last: Math.max(ts, prev?.last || 0) });
+    if (!prev || ts >= prev.last) members.set(p.fromId, { name: p.name || prev?.name || '?', last: ts, online: p.type !== 'bye' });
 
     switch (p.type) {
       case 'digest':
@@ -830,10 +835,10 @@
         <p class="names">Da ${lastReady.fromId === ME ? '<b>te</b>' : `<b>${esc(lastReady.name)}</b>`} · corri!</p>`;
     } else if (!a) {
       setCup(0, 'happy');
-      const n = otherMembers(ME).length;
+      const n = onlineCount();
       body.innerHTML = `
         <div class="headline">Tazza vuota</div>
-        <p class="names">${n ? `${n + 1} giocatori nel gruppo oggi. Offri tu?` : 'Invita i colleghi con il link in fondo.'}</p>`;
+        <p class="names">${n > 1 ? `${n} persone online. Offri tu?` : 'Solo tu online. Invita qualcuno con il link in fondo.'}</p>`;
     } else if (a.fromId === ME) {
       const r = tally(a);
       const allYes = r.total > 0 && r.yes.length === r.total;
@@ -986,7 +991,10 @@
   hello();
   setTimeout(shareDigest, 8000);
   initFirebase();
-  setInterval(hello, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) hello(); }, 10 * 60 * 1000);
+  const bye = () => store.name && publish({ type: 'bye' }, true).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else hello(); });
+  addEventListener('pagehide', bye);
   setInterval(render, 30 * 1000);
   if (!store.name) setTimeout(askName, 300);
 })();
