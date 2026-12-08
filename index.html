@@ -10,7 +10,7 @@
 <title>Caffè?</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -226,6 +226,14 @@
   .hours span { font-size: 10px; color: var(--muted); text-align: center; }
   .stats-note { font-size: 12px; color: var(--muted); font-weight: 500; margin: 14px 4px 0; }
   .board-more { background: none; color: var(--crema); font-size: 14px; padding: 0; font-weight: 600; }
+  .update {
+    position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 22; display: flex; align-items: center; gap: 12px; white-space: nowrap;
+    background: linear-gradient(180deg, #ffd27a, #f2a43a); color: #4a2508; font-weight: 700;
+    padding: 10px 10px 10px 16px; border-radius: 18px; box-shadow: 0 5px 0 #c9781f, 0 14px 30px #0008;
+  }
+  .update button { background: #4a2508; color: #ffe2b0; padding: 9px 14px; border-radius: 12px; font-weight: 700; }
+  #newsList { margin: 0 0 6px; padding-left: 20px; display: grid; gap: 8px; font-weight: 500; }
   #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; }
 
   dialog {
@@ -312,6 +320,14 @@
 </main>
 
 <div class="toast" id="toast"></div>
+<div class="update hidden" id="updateBar"><span>✨ C'è una nuova versione</span><button id="updateBtn">Aggiorna</button></div>
+
+<dialog id="newsDlg">
+  <h3>✨ Novità</h3>
+  <p>L'app si è aggiornata. Ecco cosa c'è di nuovo:</p>
+  <ul id="newsList"></ul>
+  <div class="row"><button class="btn btn-sm btn-ask" onclick="this.closest('dialog').close()">Ok, bello!</button></div>
+</dialog>
 
 <dialog id="nameDlg">
   <form method="dialog">
@@ -1041,6 +1057,36 @@
 
   // ---------- avvio ----------
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // ---------- aggiornamenti ----------
+  // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
+  // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
+  const APP_VERSION = '2026.12.08-2';
+  const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
+  async function checkUpdate() {
+    try {
+      const v = await getVersion();
+      if (v.version && v.version !== APP_VERSION) $('updateBar').classList.remove('hidden');
+    } catch {}
+  }
+  $('updateBtn').onclick = async () => {
+    try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch {}
+    location.reload();
+  };
+  (async () => {
+    const seen = localStorage.getItem('caffe.seenVersion');
+    localStorage.setItem('caffe.seenVersion', APP_VERSION);
+    if (!seen || seen === APP_VERSION) return; // prima apertura o nessun cambiamento
+    try {
+      const v = await getVersion();
+      if (v.version !== APP_VERSION || !v.notes?.length) return;
+      $('newsList').innerHTML = v.notes.map(n => `<li>${esc(n)}</li>`).join('');
+      setTimeout(() => { if (!$('nameDlg').open) $('newsDlg').showModal(); }, 600);
+    } catch {}
+  })();
+  setTimeout(checkUpdate, 3000);
+  setInterval(checkUpdate, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   renderNotifCard();
   render();
   connect();

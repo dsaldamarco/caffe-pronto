@@ -41,3 +41,11 @@ Per riceverle anche con l'app **chiusa**, installa l'app **ntfy** (Android / iOS
 - Il nome del canale fa da "password": chi lo conosce può leggere e scrivere. Non usarlo per cose riservate.
 
 File: `index.html` (tutta l'app), `sw.js` (service worker), `manifest.webmanifest`, icone.
+
+## Aggiornamenti
+
+L'app installata carica sempre l'ultima versione dal sito quando viene riaperta: non serve reinstallarla.
+Chi la tiene aperta vede la barra "✨ C'è una nuova versione · Aggiorna", e dopo l'aggiornamento compare il riquadro "Novità".
+Per pubblicare una nuova versione: cambia `APP_VERSION` in `index.html`, metti lo stesso valore e l'elenco delle novità in `version.json`.
+
+Unica eccezione su iPhone: icona e nome della schermata Home vengono copiati al momento dell'installazione; per vedere una nuova icona bisogna togliere l'app e aggiungerla di nuovo.
