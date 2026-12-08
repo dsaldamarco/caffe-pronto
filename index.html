@@ -52,7 +52,7 @@
     color: var(--text);
     font: 600 16px/1.35 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     display: flex; justify-content: center;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    padding: calc(env(safe-area-inset-top) + 12px) 0 env(safe-area-inset-bottom);
     overscroll-behavior: none;
   }
   main {
@@ -190,12 +190,13 @@
 
   .toast {
     position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top));
-    transform: translate(-50%, -160%);
+    transform: translate(-50%, calc(-100% - 40px - env(safe-area-inset-top)));
+    visibility: hidden;
     background: var(--milk); color: #4a2508; font-weight: 700;
     padding: 12px 18px; border-radius: 18px; box-shadow: 0 6px 0 var(--milk-dark), 0 14px 30px #0008;
-    transition: transform .35s cubic-bezier(.3,1.6,.5,1); max-width: 92vw; text-align: center; z-index: 20;
+    transition: transform .35s cubic-bezier(.3,1.6,.5,1), visibility 0s .35s; max-width: 92vw; text-align: center; z-index: 20;
   }
-  .toast.show { transform: translate(-50%, 0); }
+  .toast.show { transform: translate(-50%, 0); visibility: visible; transition-delay: 0s; }
 
   /* ---------- statistiche ---------- */
   #statsDlg { width: min(96vw, 460px); max-height: 92svh; padding: 18px 16px 16px; overflow-y: auto; }
@@ -1138,7 +1139,7 @@
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
   // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
-  const APP_VERSION = '2026.12.08-5';
+  const APP_VERSION = '2026.12.08-6';
   const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   async function checkUpdate() {
     try {
