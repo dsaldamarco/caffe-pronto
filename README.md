@@ -6,7 +6,10 @@ Webapp per il telefono con due tasti:
 - **✅ Pronto** – avvisa tutti che il caffè è pronto.
 - **✖ Annulla richiesta** – chi ha chiesto può ritirare la richiesta; gli altri vengono avvisati.
 
-Ed è un piccolo gioco: la tazza si riempie man mano che arrivano i sì, guadagni XP e sali di livello (Caffè? +5, Sì +3, Pronto +15) e c'è la classifica di oggi dei baristi.
+La tazza si riempie man mano che arrivano i sì e c'è la classifica di oggi.
+
+**📊 Statistiche**: tazze per giorno (ultimi 14), per settimana (ultime 12) e per mese (ultimi 12), con confronto col periodo prima, media, numero di "Pronto!", chi beve più caffè e a che ora si prende.
+Una tazza = chi chiede + chi risponde sì (se la richiesta non è annullata). Lo storico è salvato su ogni telefono; una volta al giorno i telefoni si scambiano i totali per giorno, così anche chi arriva dopo vede i grafici.
 
 👉 **App:** https://dsaldamarco.github.io/caffe-pronto/
 

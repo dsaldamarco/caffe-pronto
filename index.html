@@ -66,12 +66,7 @@
   }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #888; box-shadow: 0 0 0 3px #8882; }
   .dot.on { background: var(--ok); box-shadow: 0 0 0 3px #7ee08a33; }
-  .lvl { background: linear-gradient(180deg, #ffd27a, #f2a43a); color: #4a2508; border-color: #c9781f; }
-
-  /* ---------- XP bar ---------- */
-  .xp { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
-  .xp .bar { flex: 1; height: 10px; border-radius: 99px; background: #0005; overflow: hidden; border: 2px solid var(--line); }
-  .xp .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd27a, #f2a43a); transition: width .6s cubic-bezier(.3,1.6,.5,1); }
+  .chip-stats { background: linear-gradient(180deg, #ffd27a, #f2a43a); color: #4a2508; border-color: #c9781f; font-weight: 700; }
 
   /* ---------- palco con la tazza ---------- */
   .stage {
@@ -181,11 +176,41 @@
     transition: transform .35s cubic-bezier(.3,1.6,.5,1); max-width: 92vw; text-align: center; z-index: 20;
   }
   .toast.show { transform: translate(-50%, 0); }
-  .xp-float {
-    position: fixed; z-index: 30; pointer-events: none; font-weight: 700; font-size: 22px;
-    color: #ffd27a; text-shadow: 0 2px 0 #0008; animation: float 1.1s ease-out forwards;
-  }
-  @keyframes float { to { transform: translateY(-70px); opacity: 0; } }
+
+  /* ---------- statistiche ---------- */
+  #statsDlg { width: min(96vw, 460px); max-height: 92svh; padding: 18px 16px 16px; overflow-y: auto; }
+  .stats-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .stats-head h3 { margin: 0; }
+  .x { background: #0004; width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #0004; padding: 5px; border-radius: 16px; }
+  .tabs button { padding: 10px 0; border-radius: 12px; color: var(--muted); font-weight: 600; background: none; }
+  .tabs button.on { background: var(--crema); color: #4a2508; box-shadow: 0 3px 0 var(--crema-dark); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .tile { background: #0003; border: 2px solid var(--line); border-radius: 18px; padding: 10px 12px; }
+  .tile .v { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--crema); }
+  .tile .l { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .tile .d { font-size: 12px; font-weight: 600; }
+  .tile .d.up { color: var(--ok); } .tile .d.down { color: var(--no); }
+  .chart-box { background: #0003; border: 2px solid var(--line); border-radius: 18px; padding: 12px 8px 6px; }
+  .chart-box h4, .sec h4 { margin: 0 0 6px 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .chart { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart .bar { fill: var(--crema); }
+  .chart .bar.now { fill: #ffd27a; }
+  .chart .bar.zero { fill: #ffffff14; }
+  .chart text { font-family: inherit; font-size: 11px; fill: var(--muted); font-weight: 500; }
+  .chart text.val { fill: var(--text); font-weight: 700; font-size: 12px; }
+  .chart .base { stroke: var(--line); stroke-width: 2; }
+  .sec { margin-top: 14px; }
+  .hbar { display: grid; grid-template-columns: 22px 84px 1fr 34px; align-items: center; gap: 8px; margin: 6px 0; font-size: 15px; }
+  .hbar .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hbar .track { height: 14px; background: #0004; border-radius: 99px; overflow: hidden; }
+  .hbar .track i { display: block; height: 100%; background: var(--crema); border-radius: 99px; }
+  .hbar .n { text-align: right; color: var(--crema); }
+  .hours { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+  .hours div { aspect-ratio: 1; border-radius: 6px; background: var(--crema); display: grid; place-items: center; font-size: 10px; color: #4a2508; font-weight: 700; }
+  .hours span { font-size: 10px; color: var(--muted); text-align: center; }
+  .stats-note { font-size: 12px; color: var(--muted); font-weight: 500; margin: 14px 4px 0; }
+  .board-more { background: none; color: var(--crema); font-size: 14px; padding: 0; font-weight: 600; }
   #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; }
 
   dialog {
@@ -213,11 +238,9 @@
 <main>
   <header>
     <h1>☕ Caffè?</h1>
-    <button class="chip lvl" id="lvlChip" title="Il tuo livello">⭐ <span id="lvlNum">1</span></button>
+    <button class="chip chip-stats" id="statsChip" title="Statistiche">📊 Statistiche</button>
     <button class="chip" id="meChip" title="Cambia nome"><span class="dot" id="conn"></span><span id="meName">—</span></button>
   </header>
-
-  <div class="xp"><span id="lvlTitle">Apprendista</span><div class="bar"><i id="xpBar"></i></div><span id="xpTxt">0 XP</span></div>
 
   <div class="notif hidden" id="notifCard">
     <p id="notifTxt">Attiva le notifiche per sapere quando qualcuno chiede un caffè o quando è pronto.</p>
@@ -261,7 +284,7 @@
   </div>
 
   <section class="board">
-    <h3><span>🏆 Classifica di oggi</span><span>baristi ☕ · sì 👍</span></h3>
+    <h3><span>🏆 Oggi · ☕ preparati · 👍 sì</span><button class="board-more" id="boardStats">Statistiche ›</button></h3>
     <ol id="board"></ol>
   </section>
 
@@ -277,6 +300,18 @@
     <input id="nameInput" maxlength="20" autocomplete="nickname" placeholder="Es. Dario" required>
     <div class="row"><button class="btn btn-sm btn-ask" value="ok">Entra in gioco ☕</button></div>
   </form>
+</dialog>
+
+<dialog id="statsDlg">
+  <div class="stats-head"><h3>📊 Statistiche</h3><button class="x" onclick="this.closest('dialog').close()" aria-label="Chiudi">✕</button></div>
+  <div class="tabs" id="tabs">
+    <button data-p="day" class="on">Giorni</button><button data-p="week">Settimane</button><button data-p="month">Mesi</button>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="chart-box"><h4 id="chartTitle"></h4><div id="chart"></div></div>
+  <div class="sec"><h4 id="topTitle">☕ Chi beve più caffè</h4><div id="top"></div></div>
+  <div class="sec"><h4>⏰ A che ora si prende il caffè</h4><div id="hours"></div></div>
+  <p class="stats-note" id="statsNote"></p>
 </dialog>
 
 <dialog id="moreDlg">
@@ -303,8 +338,6 @@
   const ASK_TTL = 30 * 60 * 1000;      // una richiesta vale 30 minuti
   const MEMBER_TTL = 12 * 3600 * 1000; // membri attivi nelle ultime 12 ore
   const START = Date.now();
-  const XP = { ask: 5, yes: 3, ready: 15 };
-  const LEVELS = ['Apprendista', 'Assaggiatore', 'Moka Master', 'Barista', 'Barista Pro', 'Re dell\'Espresso', 'Leggenda del Caffè'];
 
   const $ = id => document.getElementById(id);
   const store = {
@@ -315,8 +348,6 @@
     },
     get name() { return localStorage.getItem('caffe.name') || ''; },
     set name(v) { localStorage.setItem('caffe.name', v); },
-    get xp() { return +localStorage.getItem('caffe.xp') || 0; },
-    set xp(v) { localStorage.setItem('caffe.xp', v); },
   };
   const ME = store.id;
 
@@ -366,6 +397,7 @@
       if (ev.event !== 'message' || seen.has(ev.id)) return;
       seen.add(ev.id);
       let p; try { p = JSON.parse(ev.message); } catch { return; }
+      logEvent(ev.id, p, ev.time * 1000);
       handle(p, ev.time * 1000);
     };
   }
@@ -378,6 +410,9 @@
     members.set(p.fromId, { name: p.name || prev?.name || '?', last: Math.max(ts, prev?.last || 0) });
 
     switch (p.type) {
+      case 'digest':
+        mergeDigest(p.days);
+        break;
       case 'ask':
         asks.set(p.askId, { askId: p.askId, fromId: p.fromId, name: p.name, ts, cancelled: false, replies: new Map() });
         if (live && !mine) { notify(`☕ ${p.name}: Caffè?`, 'Tocca per rispondere sì o no', 'ask'); bump('wiggle'); }
@@ -425,32 +460,173 @@
     return { yes, no, wait, total: ids.size, ids: [...ids] };
   }
 
-  // ---------- gioco: XP e livelli ----------
-  function gainXp(n, el) {
-    const lvlBefore = level().n;
-    store.xp = store.xp + n;
-    const b = (el || $('lvlChip')).getBoundingClientRect();
-    const f = document.createElement('div');
-    f.className = 'xp-float'; f.textContent = `+${n} XP`;
-    f.style.left = (b.left + b.width / 2 - 30) + 'px'; f.style.top = (b.top - 10) + 'px';
-    document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
-    if (level().n > lvlBefore) { toast(`🎉 Livello ${level().n}: ${level().title}!`); confetti(); }
-    renderXp();
+  // ---------- storico e statistiche ----------
+  // Ogni telefono salva gli eventi del gruppo (ntfy li tiene solo 12 ore).
+  // Una volta al giorno condivide un riassunto per giorno, così chi arriva dopo vede anche lo storico.
+  const LOG_KEY = 'caffe.log.' + GROUP, DIGEST_KEY = 'caffe.digest.' + GROUP;
+  const KEEP = 400 * 86400000;
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const log = load(LOG_KEY);          // id -> [t, type, askId, fromId, name, answer]
+  const digest = load(DIGEST_KEY);    // 'YYYY-MM-DD' -> [tazze, pronti]
+  let saveTimer;
+  const saveLog = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => {
+    const cut = Date.now() - KEEP;
+    for (const [k, v] of Object.entries(log)) if (v[0] < cut) delete log[k];
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch {}
+  }, 500); };
+
+  function logEvent(id, p, ts) {
+    if (!p || !['ask', 'cancel', 'reply', 'ready'].includes(p.type) || log[id]) return;
+    log[id] = [ts, p.type, p.askId || '', p.fromId, p.name || '', p.answer || ''];
+    saveLog();
   }
-  function level() {
-    const xp = store.xp;
-    const n = Math.floor(Math.sqrt(xp / 20)) + 1;          // 0, 20, 80, 180, 320…
-    const cur = 20 * (n - 1) ** 2, next = 20 * n ** 2;
-    return { n, title: LEVELS[Math.min(n - 1, LEVELS.length - 1)], pct: (xp - cur) / (next - cur) * 100, xp, next };
+  function mergeDigest(days) {
+    if (!days || typeof days !== 'object') return;
+    for (const [k, v] of Object.entries(days)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(v)) continue;
+      const cur = digest[k] || [0, 0];
+      digest[k] = [Math.max(cur[0], +v[0] || 0), Math.max(cur[1], +v[1] || 0)];
+    }
+    try { localStorage.setItem(DIGEST_KEY, JSON.stringify(digest)); } catch {}
   }
-  function renderXp() {
-    const l = level();
-    $('lvlNum').textContent = l.n;
-    $('lvlTitle').textContent = l.title;
-    $('xpBar').style.width = l.pct + '%';
-    $('xpTxt').textContent = `${l.xp}/${l.next} XP`;
+  const pad = n => String(n).padStart(2, '0');
+  const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseDay = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+
+  // Dallo storico: tazze per giorno (chi chiede + chi dice sì, se la richiesta non è annullata),
+  // "pronto" per giorno, tazze per persona e per ora.
+  function analyze() {
+    const asksH = new Map();
+    const evs = Object.values(log).sort((a, b) => a[0] - b[0]);
+    const days = {}, cups = [];
+    const addDay = (t, i, n = 1) => { const k = dayKey(new Date(t)); (days[k] ||= [0, 0])[i] += n; };
+    for (const [t, type, askId, fromId, name, answer] of evs) {
+      if (type === 'ask') asksH.set(askId, { t, fromId, name, cancelled: false, replies: new Map() });
+      else if (type === 'cancel') { const a = asksH.get(askId); if (a && a.fromId === fromId) a.cancelled = true; }
+      else if (type === 'reply') { const a = asksH.get(askId); if (a) a.replies.set(fromId, { name, answer }); }
+      else if (type === 'ready') addDay(t, 1);
+    }
+    for (const a of asksH.values()) {
+      if (a.cancelled) continue;
+      cups.push({ t: a.t, id: a.fromId, name: a.name });
+      for (const [id, r] of a.replies) if (r.answer === 'yes' && id !== a.fromId) cups.push({ t: a.t, id, name: r.name });
+    }
+    for (const c of cups) addDay(c.t, 0);
+    // unisci con i riassunti ricevuti dagli altri telefoni
+    const all = { ...days };
+    for (const [k, v] of Object.entries(digest)) {
+      const cur = all[k] || [0, 0];
+      all[k] = [Math.max(cur[0], v[0]), Math.max(cur[1], v[1])];
+    }
+    return { days: all, localDays: days, cups };
   }
 
+  function shareDigest() {
+    const last = +localStorage.getItem('caffe.digestSent.' + GROUP) || 0;
+    if (Date.now() - last < 20 * 3600000) return;
+    const { localDays } = analyze();
+    const keys = Object.keys(localDays).sort().slice(-120);
+    if (!keys.length) return;
+    const days = {}; for (const k of keys) days[k] = localDays[k];
+    publish({ type: 'digest', days }).then(() => localStorage.setItem('caffe.digestSent.' + GROUP, Date.now())).catch(() => {});
+  }
+
+  let period = 'day';
+  function buckets(p) {
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const out = [];
+    if (p === 'day') {
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(now); d.setDate(d.getDate() - i);
+        const e = new Date(d); e.setDate(e.getDate() + 1);
+        out.push({ from: d, to: e, label: d.toLocaleDateString('it-IT', { weekday: 'narrow' }) + d.getDate() });
+      }
+    } else if (p === 'week') {
+      const mon = new Date(now); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(mon); d.setDate(d.getDate() - 7 * i);
+        const e = new Date(d); e.setDate(e.getDate() + 7);
+        out.push({ from: d, to: e, label: `${d.getDate()}/${d.getMonth() + 1}` });
+      }
+    } else {
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const e = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+        out.push({ from: d, to: e, label: d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '') });
+      }
+    }
+    return out;
+  }
+  const sumDays = (days, from, to, i = 0) => {
+    let n = 0;
+    for (const [k, v] of Object.entries(days)) { const d = parseDay(k); if (d >= from && d < to) n += v[i]; }
+    return n;
+  };
+
+  function chartSvg(data) {
+    const W = 340, H = 170, top = 18, bottom = 22, n = data.length;
+    const max = Math.max(1, ...data.map(d => d.v));
+    const slot = W / n, bw = Math.min(26, slot * .68);
+    const ih = H - top - bottom;
+    let g = '';
+    data.forEach((d, i) => {
+      const h = d.v ? Math.max(4, d.v / max * ih) : 3;
+      const x = i * slot + (slot - bw) / 2, y = top + ih - h;
+      const cls = d.v ? (i === n - 1 ? 'bar now' : 'bar') : 'bar zero';
+      g += `<rect class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(6, bw / 3).toFixed(1)}"><title>${esc(d.label)}: ${d.v}</title></rect>`;
+      if (d.v) g += `<text class="val" x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle">${d.v}</text>`;
+      g += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(d.label)}</text>`;
+    });
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico tazze">${g}<line class="base" x1="0" x2="${W}" y1="${top + ih + 1}" y2="${top + ih + 1}"/></svg>`;
+  }
+
+  function openStats() { renderStats(); $('statsDlg').showModal(); }
+  function renderStats() {
+    $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === period));
+    const { days, cups } = analyze();
+    const bs = buckets(period);
+    const data = bs.map(b => ({ label: b.label, v: sumDays(days, b.from, b.to) }));
+    const cur = data[data.length - 1].v, prev = data[data.length - 2].v;
+    const names = { day: ['Oggi', 'a ieri', 'Tazze negli ultimi 14 giorni'], week: ['Questa settimana', 'alla settimana scorsa', 'Tazze nelle ultime 12 settimane'], month: ['Questo mese', 'al mese scorso', 'Tazze negli ultimi 12 mesi'] }[period];
+    const from = bs[0].from, to = bs[bs.length - 1].to;
+    const total = data.reduce((a, d) => a + d.v, 0);
+    const ready = sumDays(days, from, to, 1);
+    const activeDays = Object.entries(days).filter(([k, v]) => v[0] && parseDay(k) >= from && parseDay(k) < to).length;
+    const diff = cur - prev;
+    const tile = (v, l, d = '') => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div>${d}</div>`;
+    $('tiles').innerHTML =
+      tile(cur, names[0], prev || cur ? `<div class="d ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲' : diff < 0 ? '▼' : '='} ${Math.abs(diff)} rispetto ${names[1]}</div>` : '') +
+      tile(total, 'Tazze nel periodo') +
+      tile(activeDays ? (total / activeDays).toFixed(1).replace('.', ',') : '0', 'Media nei giorni di caffè') +
+      tile(ready, 'Volte "Pronto!"');
+    $('chartTitle').textContent = names[2];
+    $('chart').innerHTML = chartSvg(data);
+
+    // classifica del periodo (dallo storico di questo telefono)
+    const per = new Map();
+    for (const c of cups) if (c.t >= +from && c.t < +to) {
+      const r = per.get(c.id) || { name: c.name, n: 0 }; r.n++; r.name = c.name || r.name; per.set(c.id, r);
+    }
+    const rows = [...per.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+    const maxN = rows[0]?.[1].n || 1, medals = ['🥇', '🥈', '🥉', '4', '5', '6'];
+    $('top').innerHTML = rows.length ? rows.map(([id, r], i) => `<div class="hbar"><span>${medals[i]}</span><span class="nm">${esc(r.name)}${id === ME ? ' (tu)' : ''}</span>
+      <span class="track"><i style="width:${(r.n / maxN * 100).toFixed(0)}%"></i></span><span class="n">${r.n}</span></div>`).join('')
+      : '<p class="stats-note" style="margin:4px">Ancora nessun dato in questo periodo.</p>';
+
+    // ore del caffè (7–18)
+    const hrs = new Array(24).fill(0);
+    for (const c of cups) if (c.t >= +from && c.t < +to) hrs[new Date(c.t).getHours()]++;
+    const hmax = Math.max(1, ...hrs);
+    let hh = '';
+    for (let h = 7; h <= 18; h++) hh += `<div title="${h}:00 · ${hrs[h]} tazze" style="opacity:${hrs[h] ? (.25 + .75 * hrs[h] / hmax).toFixed(2) : .08}">${hrs[h] || ''}</div>`;
+    for (let h = 7; h <= 18; h++) hh += `<span>${h}</span>`;
+    $('hours').innerHTML = `<div class="hours">${hh}</div>`;
+
+    const known = Object.keys(days).sort();
+    $('statsNote').textContent = known.length
+      ? `Dati dal ${parseDay(known[0]).toLocaleDateString('it-IT')}. Una tazza = chi chiede + chi risponde sì (richieste non annullate). Lo storico si raccoglie quando l'app è aperta almeno una volta ogni 12 ore e i telefoni del gruppo si scambiano i totali.`
+      : 'Le statistiche partono da oggi: si riempiono man mano che il gruppo usa l\'app.';
+  }
   // ---------- notifiche ----------
   async function notify(title, body, tag) {
     if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
@@ -603,7 +779,7 @@
   function renderBoard() {
     const rows = [...stats.entries()]
       .filter(([, s]) => s.ready || s.yes)
-      .map(([id, s]) => ({ id, name: nameOf(id), ...s, pts: s.ready * XP.ready + s.yes * XP.yes }))
+      .map(([id, s]) => ({ id, name: nameOf(id), ...s, pts: s.ready * 3 + s.yes }))
       .sort((x, y) => y.pts - x.pts).slice(0, 5);
     const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
     $('board').innerHTML = rows.length
@@ -620,9 +796,7 @@
 
   function reply(a, answer, el) {
     guard(async () => {
-      const first = !a.replies.get(ME);
       await publish({ type: 'reply', askId: a.askId, answer });
-      if (first && answer === 'yes') gainXp(XP.yes, el);
     });
   }
 
@@ -641,7 +815,6 @@
     await publish({ type: 'ask', askId });
     publishPush(`☕ ${store.name}: Caffè?`, 'Apri l\'app per rispondere sì o no');
     toast('Richiesta inviata a tutti ☕');
-    gainXp(XP.ask, e.currentTarget);
     bump('pop');
   });
 
@@ -651,14 +824,15 @@
       await publish({ type: 'ready' });
       publishPush('☕ Il caffè è pronto!', `Te lo dice ${store.name}`);
       toast('Avvisati tutti: il caffè è pronto ✅');
-      gainXp(XP.ready, el);
       confetti(); bump('pop');
     });
   };
 
   $('notifBtn').onclick = askPermission;
   $('meChip').onclick = () => askName();
-  $('lvlChip').onclick = () => toast(`⭐ Livello ${level().n} · ${level().title} — Caffè? +${XP.ask}, Sì +${XP.yes}, Pronto +${XP.ready}`);
+  $('statsChip').onclick = openStats;
+  $('boardStats').onclick = openStats;
+  $('tabs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = b.dataset.p; renderStats(); } };
 
   function askName() {
     return new Promise(resolve => {
@@ -689,11 +863,11 @@
   // ---------- avvio ----------
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   renderNotifCard();
-  renderXp();
   render();
   connect();
   const hello = () => store.name && publish({ type: 'hello' }).catch(() => {});
   hello();
+  setTimeout(shareDigest, 8000);
   setInterval(hello, 30 * 60 * 1000);
   setInterval(render, 30 * 1000);
   if (!store.name) setTimeout(askName, 300);
