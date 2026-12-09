@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.09-1",
+  "version": "2026.12.09-2",
   "notes": [
-    "\"Annulla richiesta\" risponde sempre al tocco, anche dopo i primi sì",
-    "Parte in alto più pulita, senza la macchia sotto l'ora"
+    "🙋 Se vedi una tua richiesta come se fosse di un altro (stesso nome, altro dispositivo o browser), tocca \"Sì, sono io\": il dispositivo si collega e puoi annullare o premere Pronto",
+    "\"Annulla richiesta\" risponde sempre al tocco"
   ]
 }

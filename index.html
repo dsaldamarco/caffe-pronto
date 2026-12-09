@@ -505,14 +505,19 @@
     };
   }
 
+  const merged = new Set(); // codici collegati a un altro dispositivo della stessa persona
   function handle(p, ts) {
-    if (!p || !p.fromId) return;
+    if (!p || !p.fromId || merged.has(p.fromId)) return;
     const live = ts > START - 3000; // i messaggi vecchi (storico) non fanno notifiche
     const mine = p.fromId === ME;
     const prev = members.get(p.fromId);
     if (!prev || ts >= prev.last) members.set(p.fromId, { name: p.name || prev?.name || '?', avatar: p.avatar || prev?.avatar || '', last: ts, online: p.type !== 'bye' });
 
     switch (p.type) {
+      case 'merge':
+        // questo codice ora è lo stesso dispositivo/persona di p.into: non contarlo più
+        if (/^[\w-]{1,64}$/.test(p.into || '') && p.into !== p.fromId) { merged.add(p.fromId); members.delete(p.fromId); }
+        break;
       case 'digest':
         mergeDigest(p.days);
         break;
@@ -994,7 +999,9 @@
       const r = tally(a);
       const mineRep = a.replies.get(ME);
       const others = `${etaHtml(a)}<p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
-        <div class="people">${chipsHtml(r)}</div>`;
+        <div class="people">${chipsHtml(r)}</div>
+        ${sameName(a) ? `<div class="change itsme"><p>🤔 È una tua richiesta fatta da un altro dispositivo?</p>
+          <button class="btn btn-sm btn-ghost" id="itsMe">🙋 Sì, sono io</button></div>` : ''}`;
       if (!mineRep) {
         setCup(r.total ? r.yes.length / r.total : 0, 'happy', a.drink);
         stage.classList.add('wiggle');
@@ -1028,6 +1035,7 @@
             <button class="btn btn-sm btn-yes" data-ans="yes">👍 Sì, ${AD.it} prendo!</button></div>`;
       }
       body.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => reply(a, b.dataset.ans, b));
+      const itsMe = $('itsMe'); if (itsMe) itsMe.onclick = () => linkDevice(a);
     }
     renderBoard();
     updateEta();
@@ -1056,6 +1064,24 @@
       await publish({ type: 'reply', askId: a.askId, answer });
       sendWebPush(`${store.name} ${answer === 'yes' ? 'dice sì 👍' : 'passa 👎'}`, `Risposta alla tua richiesta: ${DRINKS[a.drink].q}`, 'reply-' + a.askId, a.fromId);
     });
+  }
+
+  // Stessa persona su un altro dispositivo o browser (codice diverso, stesso nome):
+  // con un tocco questo dispositivo prende il codice di quello che ha chiesto e conta come la stessa persona.
+  let linking = false;
+  const norm = v => String(v || '').trim().toLowerCase();
+  const sameName = a => a.fromId !== ME && !!store.name && norm(a.name) === norm(store.name) && /^[\w-]{1,64}$/.test(a.fromId);
+  async function linkDevice(a) {
+    if (!sameName(a)) return;
+    if (!confirm(`Collego questo dispositivo a quello che ha chiesto ${DRINKS[a.drink].one}? Da qui potrai annullare e premere Pronto, e conterete come una persona sola.`)) return;
+    if (PUSH_URL) await fetch(PUSH_URL + '/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group: GROUP, id: ME }) }).catch(() => {});
+    await publish({ type: 'merge', into: a.fromId }, true).catch(() => {});
+    linking = true;
+    localStorage.setItem('caffe.id', a.fromId);
+    localStorage.removeItem('caffe.pushSent');
+    if (members.get(a.fromId)?.avatar && !store.avatar) store.avatar = members.get(a.fromId).avatar;
+    location.reload();
   }
 
   function cancelAsk() {
@@ -1147,7 +1173,7 @@
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
   // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
-  const APP_VERSION = '2026.12.09-1';
+  const APP_VERSION = '2026.12.09-2';
   const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   async function checkUpdate() {
     try {
@@ -1181,7 +1207,7 @@
   setTimeout(shareDigest, 8000);
   initFirebase();
   setInterval(() => { if (!document.hidden) hello(); }, 10 * 60 * 1000);
-  const bye = () => store.name && publish({ type: 'bye' }, true).catch(() => {});
+  const bye = () => store.name && !linking && publish({ type: 'bye' }, true).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else hello(); });
   addEventListener('pagehide', bye);
   setInterval(render, 30 * 1000);
