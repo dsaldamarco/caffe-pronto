@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.09-2",
+  "version": "2026.12.09-3",
   "notes": [
-    "🙋 Se vedi una tua richiesta come se fosse di un altro (stesso nome, altro dispositivo o browser), tocca \"Sì, sono io\": il dispositivo si collega e puoi annullare o premere Pronto",
-    "\"Annulla richiesta\" risponde sempre al tocco"
+    "Chi propone conta già come un sì: se l'altro risponde sì è 2 su 2, Confermato ✅",
+    "Pronto! si può premere in qualsiasi momento, anche prima della fine del conto alla rovescia",
+    "🙋 \"Sì, sono io\" per collegare un tuo altro dispositivo"
   ]
 }

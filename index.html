@@ -150,6 +150,7 @@
   .verdict { font-size: 34px; font-weight: 700; line-height: 1.1; margin: 6px 0 2px; }
   .verdict.yes { color: var(--ok); text-shadow: 0 3px 0 #0005; }
   .verdict.no { color: var(--no); text-shadow: 0 3px 0 #0005; }
+  .hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
   .change { margin-top: 14px; display: grid; gap: 6px; justify-items: center; }
   .change p { margin: 0; font-size: 14px; color: var(--muted); }
   .change .btn { width: auto; min-width: 200px; min-height: 48px; font-size: 17px; padding: 8px 18px; }
@@ -543,7 +544,7 @@
         if (p.answer !== 'yes' && before === 'yes') stat(p.fromId).yes--;
         if (live && a.fromId === ME && !mine) {
           const r = tally(a);
-          const msg = r.total && r.yes.length === r.total ? 'Confermato da tutti! ✅' : `${r.yes.length} su ${r.total} · sì: ${r.yes.map(y => y.name).join(', ') || 'nessuno'}`;
+          const msg = r.all ? 'Confermato da tutti! ✅' : `${r.yes.length} su ${r.total} · sì: ${r.yes.slice(1).map(y => y.name).join(', ') || 'nessuno'}`;
           notify(`${p.name} ${p.answer === 'yes' ? 'dice sì 👍' : 'passa 👎'}`, msg, 'reply-' + a.askId);
           bump('pop');
         }
@@ -566,13 +567,15 @@
   function tally(a) {
     const ids = new Set([...otherMembers(a.fromId).map(o => o.id), ...a.replies.keys()]);
     ids.delete(a.fromId);
-    const yes = [], no = [], wait = [];
+    // chi propone conta già come un sì (sempre il primo della lista)
+    const yes = [{ id: a.fromId, name: a.name }], no = [], wait = [];
     for (const id of ids) {
       const rep = a.replies.get(id);
       const item = { id, name: rep?.name || nameOf(id) };
       (rep ? (rep.answer === 'yes' ? yes : no) : wait).push(item);
     }
-    return { yes, no, wait, total: ids.size, ids: [...ids] };
+    const others = ids.size;
+    return { yes, no, wait, total: others + 1, others, all: others > 0 && yes.length === others + 1, ids: [...ids] };
   }
 
   // ---------- storico e statistiche ----------
@@ -608,7 +611,7 @@
     if (!fb) return;
     const { fs, db } = fb;
     const now = new Date();
-    const drinkers = [{ id: ME, name: store.name }, ...tally(a).yes];
+    const drinkers = [{ id: ME, name: store.name }, ...tally(a).yes.slice(1)];
     const people = {}, names = {};
     for (const d of drinkers) { people[d.id] = fs.increment(1); names[d.id] = d.name; }
     await fs.setDoc(fs.doc(db, 'groups', statsPath(a.drink), 'days', dayKey(now)), {
@@ -965,7 +968,7 @@
     const AD = DRINKS[drinkOf(a)];
     $('readyBtn').classList.toggle('hidden', !(a && a.fromId === ME));
     stage.classList.remove('said-yes', 'said-no');
-    $('readyBtn').classList.toggle('pulse', !!(a && a.fromId === ME && tally(a).yes.length && tally(a).yes.length === tally(a).total));
+    $('readyBtn').classList.toggle('pulse', !!(a && a.fromId === ME && tally(a).all));
 
     if (showReady) {
       const RD = DRINKS[drinkOf(lastReady)];
@@ -984,21 +987,22 @@
       $('switchHint').onclick = switchDrink;
     } else if (a.fromId === ME) {
       const r = tally(a);
-      const allYes = r.total > 0 && r.yes.length === r.total;
-      setCup(r.total ? r.yes.length / r.total : 0, allYes ? 'wow' : r.no.length && !r.yes.length ? 'sad' : 'happy', a.drink);
+      const allYes = r.all, got = r.yes.slice(1);
+      setCup(r.others ? r.yes.length / r.total : 0, allYes ? 'wow' : r.no.length && !got.length ? 'sad' : 'happy', a.drink);
       if (allYes && lastConfirmedAsk !== a.askId) { lastConfirmedAsk = a.askId; confetti(a.drink); }
       body.innerHTML = `
         <p class="kicker">Hai chiesto ${AD.one} ${AD.emoji} alle ${hhmm(a.ts)}</p>
-        <div class="score ${allYes ? 'ok' : ''}">${allYes ? 'Confermato ✅' : r.total ? `${r.yes.length} <small>su</small> ${r.total}` : 'In attesa…'}</div>
-        <p class="names">${r.yes.length ? `👍 <b>${list(r.yes)}</b>` : r.total ? 'Ancora nessun sì' : 'Nessun collega nel gruppo: condividi il link.'}</p>
+        <div class="score ${allYes ? 'ok' : ''}">${allYes ? 'Confermato ✅' : r.others ? `${r.yes.length} <small>su</small> ${r.total}` : 'In attesa…'}</div>
+        <p class="names">${got.length ? `👍 <b>Tu, ${list(got)}</b>` : r.others ? 'Per ora ci sei solo tu' : 'Nessun collega nel gruppo: condividi il link.'}</p>
         ${etaHtml(a)}
+        <p class="hint">Premi <b>Pronto!</b> appena è ${AD.adj.toLowerCase()}, anche prima del tempo.</p>
         <div class="people">${chipsHtml(r)}</div>
         <button class="btn btn-ghost" id="cancelBtn">✖ Annulla richiesta</button>`;
       $('cancelBtn').onclick = cancelAsk;
     } else {
       const r = tally(a);
       const mineRep = a.replies.get(ME);
-      const others = `${etaHtml(a)}<p class="names">${r.yes.length} su ${r.total} ${r.yes.length ? `· 👍 <b>${list(r.yes)}</b>` : 'hanno detto sì'}</p>
+      const others = `${etaHtml(a)}<p class="names">${r.all ? 'Confermato ✅ · ' : ''}${r.yes.length} su ${r.total} · 👍 <b>${r.yes.map(y => y.id === ME ? 'tu' : esc(y.name)).join(', ')}</b></p>
         <div class="people">${chipsHtml(r)}</div>
         ${sameName(a) ? `<div class="change itsme"><p>🤔 È una tua richiesta fatta da un altro dispositivo?</p>
           <button class="btn btn-sm btn-ghost" id="itsMe">🙋 Sì, sono io</button></div>` : ''}`;
@@ -1173,7 +1177,7 @@
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
   // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
-  const APP_VERSION = '2026.12.09-2';
+  const APP_VERSION = '2026.12.09-3';
   const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   async function checkUpdate() {
     try {
