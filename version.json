@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.08-6",
+  "version": "2026.12.09-1",
   "notes": [
-    "Parte in alto più pulita: contenuto un po' più in basso, niente macchia sotto l'ora",
-    "🔔 Notifiche vere: arrivano anche ad app chiusa (dalla schermata Home, tocca \"Attiva\")"
+    "\"Annulla richiesta\" risponde sempre al tocco, anche dopo i primi sì",
+    "Parte in alto più pulita, senza la macchia sotto l'ora"
   ]
 }

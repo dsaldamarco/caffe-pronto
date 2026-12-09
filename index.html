@@ -938,7 +938,15 @@
 
   function render() {
     $('meName').textContent = (store.avatar ? store.avatar + ' ' : '') + (store.name || 'Il tuo nome');
-    const stage = $('stage'), body = $('statusBody');
+    const stage = $('stage'), el = $('statusBody');
+    // ridisegna solo se cambia qualcosa: su iPhone un tocco su un tasto appena sostituito va perso
+    const body = {
+      set innerHTML(h) {
+        const key = h.replace(/style="width:[^"]*"/g, '');
+        if (el.dataset.key !== key) { el.innerHTML = h; el.dataset.key = key; }
+      },
+      querySelectorAll: q => el.querySelectorAll(q),
+    };
     const a = activeAsk();
     const showReady = !a && lastReady && Date.now() - lastReady.ts < ASK_TTL;
     stage.classList.toggle('hot', !!showReady);
@@ -1139,7 +1147,7 @@
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
   // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
-  const APP_VERSION = '2026.12.08-6';
+  const APP_VERSION = '2026.12.09-1';
   const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   async function checkUpdate() {
     try {
