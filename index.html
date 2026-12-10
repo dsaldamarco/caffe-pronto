@@ -872,13 +872,16 @@
       <span class="track"><i style="width:${(n / maxN * 100).toFixed(0)}%"></i></span><span class="n">${n}</span></div>`).join('')
       : '<p class="stats-note" style="margin:4px">Ancora nessun dato in questo periodo.</p>';
 
-    // ore del caffè (7–18)
+    // tutte le 24 ore su due righe: 6–17 e 18–5
     const hrs = new Array(24).fill(0);
     for (const k of keysIn(src.hours, from, to)) for (const [h, n] of Object.entries(src.hours[k])) hrs[+h] += n;
     const hmax = Math.max(1, ...hrs);
     let hh = '';
-    for (let h = 7; h <= 18; h++) hh += `<div title="${h}:00 · ${hrs[h]} tazze" style="opacity:${hrs[h] ? (.25 + .75 * hrs[h] / hmax).toFixed(2) : .08}">${hrs[h] || ''}</div>`;
-    for (let h = 7; h <= 18; h++) hh += `<span>${h}</span>`;
+    for (const start of [6, 18]) {
+      const row = Array.from({ length: 12 }, (_, i) => (start + i) % 24);
+      for (const h of row) hh += `<div title="${h}:00 · ${hrs[h]} tazze" style="opacity:${hrs[h] ? (.25 + .75 * hrs[h] / hmax).toFixed(2) : .08}">${hrs[h] || ''}</div>`;
+      for (const h of row) hh += `<span>${h}</span>`;
+    }
     $('hours').innerHTML = `<div class="hours">${hh}</div>`;
 
     const known = Object.keys(days).sort();
@@ -1243,7 +1246,7 @@
   // ---------- aggiornamenti ----------
   // L'app installata carica sempre l'ultima versione dal sito quando si riapre;
   // qui avvisiamo chi la tiene aperta e mostriamo le novità dopo l'aggiornamento.
-  const APP_VERSION = '2026.12.10-2';
+  const APP_VERSION = '2026.12.10-3';
   const getVersion = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   async function checkUpdate() {
     try {

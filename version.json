@@ -1,8 +1,7 @@
 {
-  "version": "2026.12.10-2",
+  "version": "2026.12.10-3",
   "notes": [
-    "📊 Caffè e tisane contano nelle statistiche anche se nessuno preme Pronto!: dopo 5 minuti valgono come fatti",
-    "Se annulli la richiesta, non viene contata",
-    "Aggiornate l'app su tutti i telefoni, così i conteggi restano giusti"
+    "⏰ Il grafico delle ore ora mostra tutta la giornata, anche le tisane della sera",
+    "📊 Caffè e tisane contano anche se nessuno preme Pronto!: dopo 5 minuti valgono come fatti"
   ]
 }
