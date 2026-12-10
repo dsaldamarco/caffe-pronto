@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.10-1",
+  "version": "2026.12.10-2",
   "notes": [
-    "Statistiche più precise: quando si preme Pronto! vengono contati anche i sì arrivati mentre il telefono era in secondo piano",
-    "Quando riapri l'app si aggiorna subito con le ultime risposte"
+    "📊 Caffè e tisane contano nelle statistiche anche se nessuno preme Pronto!: dopo 5 minuti valgono come fatti",
+    "Se annulli la richiesta, non viene contata",
+    "Aggiornate l'app su tutti i telefoni, così i conteggi restano giusti"
   ]
 }
