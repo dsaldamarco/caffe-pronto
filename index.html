@@ -450,9 +450,10 @@
   // ---------- rete ----------
   async function publish(payload, keepalive = false) {
     payload = { ...payload, fromId: ME, name: store.name, avatar: store.avatar || undefined };
-    const r = await fetch(SERVER + '/', {
-      method: 'POST', keepalive,
-      body: JSON.stringify({ topic: GROUP, message: JSON.stringify(payload) }),
+    // ntfy.sh non accetta più invii diretti dalle pagine web: passano dal Worker, che li inoltra.
+    const r = await fetch(PUSH_URL + '/publish', {
+      method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group: GROUP, message: JSON.stringify(payload) }),
     });
     if (!r.ok) throw new Error('publish ' + r.status);
   }
@@ -486,9 +487,9 @@
 
   function publishPush(title, message, tag) {
     sendWebPush(title, message, tag);
-    fetch(SERVER + '/', {
-      method: 'POST',
-      body: JSON.stringify({ topic: PUSH_TOPIC, title, message, tags: ['coffee'], click: location.href }),
+    fetch(PUSH_URL + '/publish', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group: PUSH_TOPIC, title, message, tags: ['coffee'], click: location.href }),
     }).catch(() => {});
   }
 
